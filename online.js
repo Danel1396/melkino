@@ -37,6 +37,7 @@ function initOnline() {
     <div style="background:#f3f6f8;padding:10px;border-radius:10px;margin-bottom:12px">
       <div style="font-size:13px;color:#555;margin-bottom:6px">شماره شما در نسخه آنلاین:</div>
       <input id="sbPhone" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px" placeholder="09xxxxxxxxx">
+      <button id="sbNewReq" style="margin-top:8px;width:100%;padding:10px;background:#18a66a;color:#fff;border:0;border-radius:8px">➕ ثبت درخواست آنلاین</button>
       <button id="sbRefresh" style="margin-top:8px;width:100%;padding:10px;background:#142b45;color:#fff;border:0;border-radius:8px">به‌روزرسانی درخواست‌های آنلاین</button>
     </div>
     <div id="sbList"></div>
@@ -71,6 +72,24 @@ function initOnline() {
     if (p) localStorage.setItem("mk_phone", p);
     loadOnline();
   };
+  document.getElementById("sbNewReq").onclick = async () => {
+    const p = document.getElementById("sbPhone").value.trim() || myPhone();
+    localStorage.setItem("mk_phone", p);
+    const deal = prompt("نوع معامله (خرید / اجاره / فروش):", "خرید");
+    if (!deal) return;
+    const kind = prompt("نوع ملک:", "آپارتمان") || "";
+    const city = prompt("شهر:", "ساری") || "";
+    const b = prompt("بودجه (تومان):", "5000000000") || "0";
+    const budget = parseInt(b.replace(/[^0-9]/g, ""), 10) || 0;
+    const notes = prompt("توضیحات:", "") || "";
+    try {
+      await sb("requests", "POST", { deal, kind, city, budget, notes, user_phone: p });
+      alert("درخواست آنلاین ثبت شد ✅");
+      loadOnline();
+    } catch (e) {
+      alert("خطا: " + e.message);
+    }
+  };
 
   async function loadOnline() {
     const list = document.getElementById("sbList");
@@ -88,7 +107,7 @@ function initOnline() {
           <div style="font-size:13px;color:#555">کاربر: ${r.user_phone || "-"}</div>
           <div style="display:flex;gap:6px;margin-top:8px">
             <button onclick="window.__sbOffer(${r.id})" style="flex:1;padding:8px;background:#18a66a;color:#fff;border:0;border-radius:8px">ارسال پیشنهاد</button>
-            <button onclick="window.__sbOpenChat(${r.id},'${r.user_phone || ""}')" style="flex:1;padding:8px;background:#142b45;color:#fff;border:0;border-radius:8px">چت با خریدار</button>
+            <button onclick="window.__sbOpenChat(${r.id},'${r.user_phone || ""}')" style="flex:1;padding:8px;background:#142b45;color:#fff;border:0;border-radius:8px">چت</button>
           </div>
         </div>
       `).join("");
