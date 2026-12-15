@@ -177,7 +177,30 @@ function initOnline() {
         seller_phone: currentChat.sellerPhone,
         body
       });
-      await loadMessages();
+      await loadMessages();window.addEventListener("load", () => {
+  const budget = document.getElementById("budget");
+  if (budget) {
+    budget.addEventListener("input", () => {
+      const raw = budget.value.replace(/[^0-9]/g, "");
+      budget.value = raw ? Number(raw).toLocaleString("en-US") : "";
+    });
+  }
+
+  const formatLongNumbers = (root) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (/^\s*$/.test(node.nodeValue)) continue;
+      const newVal = node.nodeValue.replace(/\b(?!09)\d{7,}\b/g, (m) =>
+        Number(m).toLocaleString("en-US")
+      );
+      if (newVal !== node.nodeValue) node.nodeValue = newVal;
+    }
+  };
+
+  const obs = new MutationObserver(() => formatLongNumbers(document.body));
+  obs.observe(document.body, { childList: true, subtree: true });
+});
     } catch (e) {
       alert("خطا در ارسال پیام: " + e.message);
     }
