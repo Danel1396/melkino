@@ -33,43 +33,41 @@ function formatPrice(n) {
 }
 
 function initPriceFormatting() {
-  setTimeout(() => {
-    const budget = document.getElementById("budget");
-    if (budget) {
-      if (budget.type === "number") {
-        budget.type = "text";
-        budget.setAttribute("inputmode", "numeric");
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (!el || !el.id) return;
+    if (el.id === "budget" || el.id.toLowerCase().includes("budget")) {
+      if (el.type === "number") {
+        el.type = "text";
+        el.setAttribute("inputmode", "numeric");
       }
-      const applyBudget = () => {
-        budget.value = formatPrice(budget.value);
-      };
-      budget.addEventListener("input", applyBudget);
-      budget.addEventListener("blur", applyBudget);
-      applyBudget();
+      const digits = toEnDigits(el.value).replace(/[^0-9]/g, "");
+      el.value = digits ? Number(digits).toLocaleString("en-US") : "";
     }
+  }, true);
 
-    const formatLongNumbers = (root) => {
-      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-      let node;
-      while ((node = walker.nextNode())) {
-        if (!node.nodeValue || /^\s*$/.test(node.nodeValue)) continue;
-        const en = toEnDigits(node.nodeValue);
-        const formatted = en.replace(/\b(?!09)\d{7,}\b/g, (m) =>
-          Number(m).toLocaleString("en-US")
-        );
-        if (formatted !== node.nodeValue) node.nodeValue = formatted;
-      }
-    };
+  const formatLongNumbers = (root) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (!node.nodeValue || /^\s*$/.test(node.nodeValue)) continue;
+      if (node.parentElement && node.parentElement.tagName === "INPUT") continue;
+      const en = toEnDigits(node.nodeValue);
+      const formatted = en.replace(/\b(?!09)\d{7,}\b/g, (m) =>
+        Number(m).toLocaleString("en-US")
+      );
+      if (formatted !== node.nodeValue) node.nodeValue = formatted;
+    }
+  };
 
-    formatLongNumbers(document.body);
+  formatLongNumbers(document.body);
 
-    let timer = null;
-    const obs = new MutationObserver(() => {
-      clearTimeout(timer);
-      timer = setTimeout(() => formatLongNumbers(document.body), 100);
-    });
-    obs.observe(document.body, { childList: true, subtree: true });
-  }, 300);
+  let timer = null;
+  const obs = new MutationObserver(() => {
+    clearTimeout(timer);
+    timer = setTimeout(() => formatLongNumbers(document.body), 100);
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
 }
 
 function initOnline() {
