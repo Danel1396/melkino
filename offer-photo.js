@@ -1,0 +1,182 @@
+(function () {
+  var SB_URL = "https://kocglzkuqqqnypjgkbpm.supabase.co";
+  var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtvY2dsemt1cXFxbnlwamdrYnBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMzQzNzIsImV4cCI6MjExMjkxMDM3Mn0.UeGOq4VMxbnkQ-AMh5McUvWGp0CIWSwU1_ceHrefkVs";
+
+  function sbHeaders(extra) {
+    var h = {
+      apikey: SB_KEY,
+      Authorization: "Bearer " + SB_KEY,
+      "Content-Type": "application/json",
+      Prefer: "return=representation"
+    };
+    if (extra) {
+      for (var k in extra) h[k] = extra[k];
+    }
+    return h;
+  }
+
+  async function sbRest(path, method, body) {
+    var res = await fetch(SB_URL + "/rest/v1/" + path, {
+      method: method || "GET",
+      headers: sbHeaders(),
+      body: body ? JSON.stringify(body) : undefined
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return res.status === 204 ? null : res.json();
+  }
+
+  async function uploadPhoto(file) {
+    var ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+    var cleanName = Date.now() + "_" + Math.random().toString(36).slice(2, 8) + "." + ext;
+    var res = await fetch(SB_URL + "/storage/v1/object/photos/" + cleanName, {
+      method: "POST",
+      headers: {
+        apikey: SB_KEY,
+        Authorization: "Bearer " + SB_KEY,
+        "Content-Type": file.type || "image/jpeg"
+      },
+      body: file
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return SB_URL + "/storage/v1/object/public/photos/" + cleanName;
+  }
+
+  function getPhone() {
+    var el = document.getElementById("sbPhone");
+    var p = el ? el.value.trim() : "";
+    if (!p) p = localStorage.getItem("mk_phone") || "09361963013";
+    localStorage.setItem("mk_phone", p);
+    return p;
+  }
+
+  function openOfferModal(requestId) {
+    var old = document.getElementById("offerPhotoOverlay");
+    if (old) old.remove();
+
+    var seller = getPhone();
+
+    var ov = document.createElement("div");
+    ov.id = "offerPhotoOverlay";
+    ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99995;overflow:auto;direction:rtl;font-family:Tahoma,Arial,sans-serif;padding:18px;display:flex;align-items:flex-start;justify-content:center";
+
+    ov.innerHTML = `
+      <div style="width:100%;max-width:460px;background:#fff;border-radius:16px;padding:16px;margin-top:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h3 style="margin:0;color:#142b45">ثبت پیشنهاد فروشنده</h3>
+          <button id="ofClose" style="border:0;background:#eee;padding:6px 10px;border-radius:8px;cursor:pointer">بستن ✕</button>
+        </div>
+
+        <label style="display:block;font-size:13px;color:#444;margin-bottom:4px">قیمت پیشنهادی (تومان)</label>
+        <input id="ofPrice" inputmode="numeric" placeholder="مثلاً 5,000,000,000" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin-bottom:12px;font-family:inherit;direction:ltr;text-align:right">
+
+        <label style="display:block;font-size:13px;color:#444;margin-bottom:4px">توضیح کوتاه (اختیاری)</label>
+        <input id="ofNote" placeholder="مثلاً دو خواب، نورگیر" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin-bottom:12px;font-family:inherit">
+
+        <label style="display:block;font-size:13px;color:#444;margin-bottom:4px">عکس ملک (اختیاری)</label>
+        <input id="ofPhoto" type="file" accept="image/*" style="width:100%;padding:8px;border:1px dashed #18a66a;border-radius:8px;margin-bottom:12px;font-family:inherit">
+        <div id="ofPreview" style="margin-bottom:12px"></div>
+
+        <button id="ofSubmit" style="width:100%;padding:12px;border:0;border-radius:10px;background:#18a66a;color:#fff;font-family:inherit;font-size:15px;font-weight:bold;cursor:pointer">ثبت پیشنهاد</button>
+
+        <div style="margin-top:16px;border-top:1px solid #eee;padding-top:12px">
+          <div style="font-weight:bold;color:#142b45;margin-bottom:8px">پیشنهادهای ثبت‌شده این درخواست</div>
+          <div id="ofList" style="font-size:13px;color:#555">در حال دریافت...</div>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(ov);
+
+    var priceEl = document.getElementById("ofPrice");
+    priceEl.addEventListener("input", function () {
+      var d = priceEl.value.replace(/[^0-9]/g, "");
+      priceEl.value = d ? Number(d).toLocaleString("en-US") : "";
+    });
+
+    var photoEl = document.getElementById("ofPhoto");
+    var previewEl = document.getElementById("ofPreview");
+    photoEl.addEventListener("change", function () {
+      previewEl.innerHTML = "";
+      var f = photoEl.files && photoEl.files[0];
+      if (!f) return;
+      var img = document.createElement("img");
+      img.src = URL.createObjectURL(f);
+      img.style.cssText = "max-width:100%;max-height:160px;border-radius:10px;display:block";
+      previewEl.appendChild(img);
+    });
+
+    document.getElementById("ofClose").onclick = function () { ov.remove(); };
+
+    async function loadOffers() {
+      var box = document.getElementById("ofList");
+      try {
+        var rows = await sbRest("offers?select=*&request_id=eq." + requestId + "&order=created_at.desc", "GET");
+        if (!rows || !rows.length) {
+          box.innerHTML = "<span style='color:#888'>هنوز پیشنهادی ثبت نشده است.</span>";
+          return;
+        }
+        box.innerHTML = rows.map(function (r) {
+          var p = r.price ? Number(r.price).toLocaleString("en-US") + " تومان" : "";
+          var imgHtml = r.photo_url ? `<img src="${r.photo_url}" style="width:100%;max-height:140px;object-fit:cover;border-radius:8px;margin-top:6px">` : "";
+          return `
+            <div style="border:1px solid #e5e8ec;border-radius:10px;padding:10px;margin-bottom:8px;background:#f9fbfc">
+              <div style="font-weight:bold;color:#18a66a">${p}</div>
+              <div>${r.note || ""}</div>
+              <div style="font-size:11px;color:#777;margin-top:4px">فروشنده: ${r.seller_phone || "-"}</div>
+              ${imgHtml}
+            </div>
+          `;
+        }).join("");
+      } catch (e) {
+        box.innerHTML = "خطا در دریافت پیشنهادها";
+      }
+    }
+
+    document.getElementById("ofSubmit").onclick = async function () {
+      var btn = document.getElementById("ofSubmit");
+      var priceStr = priceEl.value.replace(/[^0-9]/g, "");
+      var price = parseInt(priceStr, 10) || 0;
+      if (!price) { alert("لطفاً قیمت پیشنهادی را وارد کنید"); return; }
+      var note = document.getElementById("ofNote").value.trim();
+      var f = photoEl.files && photoEl.files[0];
+
+      btn.disabled = true;
+      btn.textContent = f ? "در حال آپلود عکس..." : "در حال ثبت...";
+      try {
+        var photoUrl = null;
+        if (f) {
+          photoUrl = await uploadPhoto(f);
+        }
+        await sbRest("offers", "POST", {
+          request_id: Number(requestId),
+          price: price,
+          note: note,
+          seller_phone: seller,
+          photo_url: photoUrl
+        });
+        btn.textContent = "ثبت شد ✅";
+        await loadOffers();
+        priceEl.value = "";
+        document.getElementById("ofNote").value = "";
+        photoEl.value = "";
+        previewEl.innerHTML = "";
+        btn.disabled = false;
+        btn.textContent = "ثبت پیشنهاد";
+      } catch (e) {
+        alert("خطا در ثبت پیشنهاد: " + e.message);
+        btn.disabled = false;
+        btn.textContent = "ثبت پیشنهاد";
+      }
+    };
+
+    loadOffers();
+  }
+
+  window.addEventListener("load", function () {
+    setTimeout(function () {
+      window.__sbOffer = function (requestId) {
+        openOfferModal(requestId);
+      };
+    }, 500);
+  });
+})();
