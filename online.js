@@ -21,6 +21,57 @@ function myPhone() {
   return localStorage.getItem("mk_phone") || "09361963013";
 }
 
+function toEnDigits(str) {
+  return String(str || "")
+    .replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+    .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+}
+
+function formatPrice(n) {
+  const digits = toEnDigits(n).replace(/[^0-9]/g, "");
+  return digits ? Number(digits).toLocaleString("en-US") : "";
+}
+
+function initPriceFormatting() {
+  setTimeout(() => {
+    const budget = document.getElementById("budget");
+    if (budget) {
+      if (budget.type === "number") {
+        budget.type = "text";
+        budget.setAttribute("inputmode", "numeric");
+      }
+      const applyBudget = () => {
+        budget.value = formatPrice(budget.value);
+      };
+      budget.addEventListener("input", applyBudget);
+      budget.addEventListener("blur", applyBudget);
+      applyBudget();
+    }
+
+    const formatLongNumbers = (root) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (!node.nodeValue || /^\s*$/.test(node.nodeValue)) continue;
+        const en = toEnDigits(node.nodeValue);
+        const formatted = en.replace(/\b(?!09)\d{7,}\b/g, (m) =>
+          Number(m).toLocaleString("en-US")
+        );
+        if (formatted !== node.nodeValue) node.nodeValue = formatted;
+      }
+    };
+
+    formatLongNumbers(document.body);
+
+    let timer = null;
+    const obs = new MutationObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => formatLongNumbers(document.body), 100);
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  }, 300);
+}
+
 function initOnline() {
   const btn = document.createElement("button");
   btn.textContent = "🌐 آنلاین / چت";
@@ -79,8 +130,8 @@ function initOnline() {
     if (!deal) return;
     const kind = prompt("نوع ملک:", "آپارتمان") || "";
     const city = prompt("شهر:", "ساری") || "";
-    const b = prompt("بودجه (تومان):", "5000000000") || "0";
-    const budget = parseInt(b.replace(/[^0-9]/g, ""), 10) || 0;
+    const b = prompt("بودجه (تومان):", "5,000,000,000") || "0";
+    const budget = parseInt(toEnDigits(b).replace(/[^0-9]/g, ""), 10) || 0;
     const notes = prompt("توضیحات:", "") || "";
     try {
       await sb("requests", "POST", { deal, kind, city, budget, notes, user_phone: p });
@@ -103,7 +154,7 @@ function initOnline() {
       list.innerHTML = reqs.map(r => `
         <div style="border:1px solid #ddd;border-radius:12px;padding:12px;margin-bottom:10px">
           <b>${r.kind || ""} • ${r.deal || ""}</b>
-          <div style="font-size:13px;color:#555;margin:4px 0">شهر: ${r.city || "-"} | بودجه: ${r.budget || "-"}</div>
+          <div style="font-size:13px;color:#555;margin:4px 0">شهر: ${r.city || "-"} | بودجه: ${r.budget ? Number(r.budget).toLocaleString("en-US") : "-"} تومان</div>
           <div style="font-size:13px;color:#555">کاربر: ${r.user_phone || "-"}</div>
           <div style="display:flex;gap:6px;margin-top:8px">
             <button onclick="window.__sbOffer(${r.id})" style="flex:1;padding:8px;background:#18a66a;color:#fff;border:0;border-radius:8px">ارسال پیشنهاد</button>
@@ -117,9 +168,9 @@ function initOnline() {
   }
 
   window.__sbOffer = async (requestId) => {
-    const priceStr = prompt("قیمت پیشنهادی (تومان):", "500000000");
+    const priceStr = prompt("قیمت پیشنهادی (تومان):", "500,000,000");
     if (!priceStr) return;
-    const price = parseInt(priceStr.replace(/[^0-9]/g, ""), 10) || 0;
+    const price = parseInt(toEnDigits(priceStr).replace(/[^0-9]/g, ""), 10) || 0;
     const note = prompt("توضیح کوتاه (اختیاری):", "") || "";
     const seller = document.getElementById("sbPhone").value.trim() || myPhone();
     localStorage.setItem("mk_phone", seller);
@@ -177,34 +228,14 @@ function initOnline() {
         seller_phone: currentChat.sellerPhone,
         body
       });
-      await loadMessages();window.addEventListener("load", () => {
-  const budget = document.getElementById("budget");
-  if (budget) {
-    budget.addEventListener("input", () => {
-      const raw = budget.value.replace(/[^0-9]/g, "");
-      budget.value = raw ? Number(raw).toLocaleString("en-US") : "";
-    });
-  }
-
-  const formatLongNumbers = (root) => {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    let node;
-    while ((node = walker.nextNode())) {
-      if (/^\s*$/.test(node.nodeValue)) continue;
-      const newVal = node.nodeValue.replace(/\b(?!09)\d{7,}\b/g, (m) =>
-        Number(m).toLocaleString("en-US")
-      );
-      if (newVal !== node.nodeValue) node.nodeValue = newVal;
-    }
-  };
-
-  const obs = new MutationObserver(() => formatLongNumbers(document.body));
-  obs.observe(document.body, { childList: true, subtree: true });
-});
+      await loadMessages();
     } catch (e) {
       alert("خطا در ارسال پیام: " + e.message);
     }
   };
 }
 
-window.addEventListener("load", initOnline);
+window.addEventListener("load", () => {
+  initPriceFormatting();
+  initOnline();
+});
