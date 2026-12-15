@@ -1,1 +1,27 @@
-{"name":"ملکینو | MELKINO","short_name":"ملکینو","lang":"fa","dir":"rtl","start_url":"./index.html","scope":"./","display":"standalone","background_color":"#f3f6f8","theme_color":"#142b45","description":"تو درخواست کن، ملکینو پیداش می‌کنه.","icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{
+  "name": "ملکینو | Melkino",
+  "short_name": "ملکینو",
+  "description": "اپلیکیشن ثبت درخواست و پیشنهاد ملک",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#142b45",
+  "theme_color": "#142b45",
+  "lang": "fa",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
