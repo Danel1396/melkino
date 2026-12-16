@@ -73,3 +73,26 @@ textarea{min-height:85px;resize:vertical}
 #requestList .card,#sellerList .card,#offerList .card{border-radius:17px}
 @media(min-width:600px){body{padding-top:18px}.wrap{border-radius:26px;overflow:hidden;min-height:calc(100vh - 36px)}header{border-radius:26px 26px 34px 34px}nav{bottom:18px;border-radius:0 0 22px 22px}}
 @media(max-width:380px){header{min-height:320px;padding-inline:18px}.melkino-properties{gap:8px}.melkino-property img{height:112px}.melkino-property-body{padding:9px}.melkino-promo{padding:14px}.melkino-promo b{font-size:12px}}
+
+
+/* Mobile layout correction: keep all navigation items visible and restore compact sizing */
+@media(max-width:600px){
+  header{min-height:0!important;padding:20px 18px 24px!important}
+  header h1{font-size:22px!important;line-height:1.7!important;margin:24px 0 7px!important}
+  header p{font-size:11px!important;line-height:1.9!important}
+  .melkino-property img{height:112px!important}
+  .melkino-property-body{padding:9px!important}
+  nav{
+    left:0!important;right:0!important;bottom:0!important;
+    transform:none!important;width:100%!important;max-width:none!important;
+    box-sizing:border-box!important;display:flex!important;flex-wrap:nowrap!important;
+    justify-content:space-around!important;align-items:center!important;
+    padding:7px 3px calc(7px + env(safe-area-inset-bottom))!important;
+  }
+  nav button{
+    flex:1 1 0!important;min-width:0!important;width:0!important;
+    max-width:none!important;padding:2px 1px!important;margin:0!important;
+    white-space:nowrap!important;gap:3px!important;font-size:9px!important;
+  }
+  nav button strong{font-size:18px!important;line-height:1.1!important}
+}
