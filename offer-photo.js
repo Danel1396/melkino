@@ -9,9 +9,7 @@
       "Content-Type": "application/json",
       Prefer: "return=representation"
     };
-    if (extra) {
-      for (var k in extra) h[k] = extra[k];
-    }
+    if (extra) for (var k in extra) h[k] = extra[k];
     return h;
   }
 
@@ -52,9 +50,7 @@
   function injectRequestPhotoField() {
     if (document.getElementById("reqPhoto")) return;
     var budget = document.getElementById("budget");
-    if (!budget) return;
-    var container = budget.closest("div") || budget.parentElement;
-    if (!container || !container.parentElement) return;
+    if (!budget || !budget.parentNode) return;
 
     var wrap = document.createElement("div");
     wrap.id = "reqPhotoWrap";
@@ -64,7 +60,7 @@
       <input id="reqPhoto" type="file" accept="image/*" style="width:100%;padding:10px;border:1px dashed #18a66a;border-radius:10px;background:#fff;font-family:inherit">
       <div id="reqPhotoPreview" style="margin-top:8px"></div>
     `;
-    container.parentElement.insertBefore(wrap, container.nextSibling);
+    budget.insertAdjacentElement("afterend", wrap);
 
     var inp = document.getElementById("reqPhoto");
     var prev = document.getElementById("reqPhotoPreview");
@@ -86,27 +82,23 @@
     window.__reqPhotoHooked = true;
 
     window.saveRequest = async function () {
-      if (window.__reqSaving) return;
       var inp = document.getElementById("reqPhoto");
       var f = inp && inp.files && inp.files[0];
       var btn = document.querySelector("button[onclick*='saveRequest']");
       var url = "";
 
       if (f) {
-        window.__reqSaving = true;
         try {
           if (btn) { btn.disabled = true; btn.textContent = "در حال آپلود عکس..."; }
           url = await uploadPhoto(f);
         } catch (e) {
           alert("خطا در آپلود عکس: " + e.message);
-          window.__reqSaving = false;
           if (btn) { btn.disabled = false; btn.textContent = "ثبت درخواست"; }
           return;
         }
       }
 
       origSave();
-      window.__reqSaving = false;
 
       if (url) {
         try {
@@ -146,7 +138,6 @@
   function openOfferModal(requestId) {
     var old = document.getElementById("offerPhotoOverlay");
     if (old) old.remove();
-
     var seller = getPhone();
 
     var ov = document.createElement("div");
@@ -238,9 +229,7 @@
       btn.textContent = f ? "در حال آپلود عکس..." : "در حال ثبت...";
       try {
         var photoUrl = null;
-        if (f) {
-          photoUrl = await uploadPhoto(f);
-        }
+        if (f) photoUrl = await uploadPhoto(f);
         await sbRest("offers", "POST", {
           request_id: Number(requestId),
           price: price,
@@ -274,15 +263,18 @@
     };
   }
 
+  function initAll() {
+    injectRequestPhotoField();
+    hookSaveRequest();
+    hookCard();
+    hookOfferFor();
+    window.__sbOffer = function (requestId) {
+      openOfferModal(requestId);
+    };
+  }
+
   window.addEventListener("load", function () {
-    setTimeout(function () {
-      injectRequestPhotoField();
-      hookSaveRequest();
-      hookCard();
-      hookOfferFor();
-      window.__sbOffer = function (requestId) {
-        openOfferModal(requestId);
-      };
-    }, 600);
+    setTimeout(initAll, 400);
+    setInterval(injectRequestPhotoField, 700);
   });
 })();
