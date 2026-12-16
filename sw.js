@@ -1,4 +1,4 @@
-const CACHE = "melkino-shell-v20";
+const CACHE = "melkino-shell-v21";
 const ASSETS = [
   "./",
   "./index.html",
