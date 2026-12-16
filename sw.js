@@ -1,9 +1,13 @@
-const CACHE = "melkino-shell-v18";
+const CACHE = "melkino-shell-v19";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./online.js",
+  "./price.js",
+  "./city.js",
+  "./offer-photo.js",
+  "./back-fix.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
 ];
@@ -25,14 +29,16 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
+
   e.respondWith(
-    caches.match(e.request).then((cached) =>
-      cached ||
-      fetch(e.request).then((res) => {
+    fetch(e.request)
+      .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy));
         return res;
-      }).catch(() => caches.match("./index.html"))
-    )
+      })
+      .catch(() =>
+        caches.match(e.request).then((cached) => cached || caches.match("./index.html"))
+      )
   );
 });
