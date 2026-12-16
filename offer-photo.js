@@ -49,6 +49,100 @@
     return p;
   }
 
+  function injectRequestPhotoField() {
+    if (document.getElementById("reqPhoto")) return;
+    var budget = document.getElementById("budget");
+    if (!budget) return;
+    var container = budget.closest("div") || budget.parentElement;
+    if (!container || !container.parentElement) return;
+
+    var wrap = document.createElement("div");
+    wrap.id = "reqPhotoWrap";
+    wrap.style.cssText = "margin-top:14px";
+    wrap.innerHTML = `
+      <label style="display:block;font-size:14px;color:#142b45;font-weight:bold;margin-bottom:6px">عکس ملک (اختیاری)</label>
+      <input id="reqPhoto" type="file" accept="image/*" style="width:100%;padding:10px;border:1px dashed #18a66a;border-radius:10px;background:#fff;font-family:inherit">
+      <div id="reqPhotoPreview" style="margin-top:8px"></div>
+    `;
+    container.parentElement.insertBefore(wrap, container.nextSibling);
+
+    var inp = document.getElementById("reqPhoto");
+    var prev = document.getElementById("reqPhotoPreview");
+    inp.addEventListener("change", function () {
+      prev.innerHTML = "";
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      var img = document.createElement("img");
+      img.src = URL.createObjectURL(f);
+      img.style.cssText = "max-width:100%;max-height:160px;border-radius:10px;display:block;border:1px solid #ddd";
+      prev.appendChild(img);
+    });
+  }
+
+  function hookSaveRequest() {
+    if (window.__reqPhotoHooked) return;
+    var origSave = window.saveRequest;
+    if (typeof origSave !== "function") return;
+    window.__reqPhotoHooked = true;
+
+    window.saveRequest = async function () {
+      if (window.__reqSaving) return;
+      var inp = document.getElementById("reqPhoto");
+      var f = inp && inp.files && inp.files[0];
+      var btn = document.querySelector("button[onclick*='saveRequest']");
+      var url = "";
+
+      if (f) {
+        window.__reqSaving = true;
+        try {
+          if (btn) { btn.disabled = true; btn.textContent = "در حال آپلود عکس..."; }
+          url = await uploadPhoto(f);
+        } catch (e) {
+          alert("خطا در آپلود عکس: " + e.message);
+          window.__reqSaving = false;
+          if (btn) { btn.disabled = false; btn.textContent = "ثبت درخواست"; }
+          return;
+        }
+      }
+
+      origSave();
+      window.__reqSaving = false;
+
+      if (url) {
+        try {
+          if (typeof requests !== "undefined" && requests.length) {
+            var newest = requests.reduce(function (a, b) { return a.id > b.id ? a : b; });
+            newest.photo_url = url;
+            if (typeof persist === "function") persist();
+            if (typeof render === "function") render();
+          }
+        } catch (e) {}
+      }
+
+      if (inp) inp.value = "";
+      var prev = document.getElementById("reqPhotoPreview");
+      if (prev) prev.innerHTML = "";
+      if (btn) { btn.disabled = false; btn.textContent = "ثبت درخواست"; }
+    };
+  }
+
+  function hookCard() {
+    if (window.__cardPhotoHooked) return;
+    var origCard = window.card;
+    if (typeof origCard !== "function") return;
+    window.__cardPhotoHooked = true;
+
+    window.card = function (r, seller) {
+      var html = origCard(r, seller);
+      if (r && r.photo_url) {
+        var imgTag = '<img src="' + r.photo_url + '" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-top:8px">';
+        var idx = html.lastIndexOf("</div>");
+        if (idx >= 0) html = html.slice(0, idx) + imgTag + html.slice(idx);
+      }
+      return html;
+    };
+  }
+
   function openOfferModal(requestId) {
     var old = document.getElementById("offerPhotoOverlay");
     if (old) old.remove();
@@ -172,11 +266,23 @@
     loadOffers();
   }
 
+  function hookOfferFor() {
+    if (window.__offerForHooked) return;
+    window.__offerForHooked = true;
+    window.offerFor = function (id) {
+      openOfferModal(id);
+    };
+  }
+
   window.addEventListener("load", function () {
     setTimeout(function () {
+      injectRequestPhotoField();
+      hookSaveRequest();
+      hookCard();
+      hookOfferFor();
       window.__sbOffer = function (requestId) {
         openOfferModal(requestId);
       };
-    }, 500);
+    }, 600);
   });
 })();
