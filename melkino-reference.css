@@ -68,3 +68,28 @@ body{background:#f4f1fa!important;color:#171321!important;padding-bottom:94px!im
 .mk-splash p{font-size:14px;margin-top:20px;color:#fff}
 .mk-splash-loader{margin-top:auto;margin-bottom:9vh}
 @media(max-width:380px){.mk-categories{gap:4px!important}.mk-category{padding:8px 1px!important}.mk-category b{font-size:8px!important}.mk-category i{width:32px!important;height:32px!important}.mk-map-frame{height:310px}}
+
+
+/* Requested home-screen refinements */
+.mk-appbar{
+  height:345px!important;
+  min-height:345px!important;
+  padding:12px 18px!important;
+  border-radius:0 0 30px 30px!important;
+  background:
+    linear-gradient(90deg,rgba(250,248,252,.62),rgba(250,248,252,.38)),
+    url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85') center/cover no-repeat!important;
+}
+.mk-bottom-nav .mk-add strong{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:45px!important;
+  height:45px!important;
+  line-height:1!important;
+  padding:0!important;
+  margin-top:-22px!important;
+  font-size:30px!important;
+  text-align:center!important;
+  box-sizing:border-box!important;
+}
