@@ -72,8 +72,8 @@ body{background:#f4f1fa!important;color:#171321!important;padding-bottom:94px!im
 
 /* Requested home-screen refinements */
 .mk-appbar{
-  height:345px!important;
-  min-height:345px!important;
+  height:82px!important;
+  min-height:82px!important;
   padding:12px 18px!important;
   border-radius:0 0 30px 30px!important;
   background:
