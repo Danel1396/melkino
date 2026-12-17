@@ -1,4 +1,4 @@
-const CACHE = "melkino-shell-v29";
+const CACHE = "melkino-shell-v30";
 const ASSETS = [
   "./",
   "./index.html",
@@ -8,6 +8,8 @@ const ASSETS = [
   "./city.js",
   "./offer-photo.js",
   "./back-fix.js",
+  "./request-tabs.js",
+  "./favorites.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
 ];
