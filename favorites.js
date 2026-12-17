@@ -64,38 +64,14 @@
     };
   }
 
-  function ensureUI() {
-    var main = document.querySelector("main");
-    if (main && !document.getElementById("favorites")) {
-      var sec = document.createElement("section");
-      sec.id = "favorites";
-      sec.className = "hidden";
-      sec.innerHTML = '<div class="section-title" style="margin-top:12px">آگهی‌های پسندیده</div><div id="favList"></div>';
-      main.appendChild(sec);
-    }
-
-    var nav = document.querySelector("nav");
-    if (nav && !nav.querySelector('[data-page="favorites"]')) {
-      var offersBtn = nav.querySelector('[data-page="offers"]');
-      var btn;
-      if (offersBtn) {
-        btn = offersBtn.cloneNode(true);
-        btn.setAttribute("data-page", "favorites");
-        btn.classList.remove("active");
-        btn.innerHTML = btn.innerHTML.replace("پیشنهادها", "پسندها");
-      } else {
-        btn = document.createElement("button");
-        btn.setAttribute("data-page", "favorites");
-        btn.textContent = "پسندها";
-      }
-      btn.onclick = function () { window.showPage("favorites"); };
-      nav.appendChild(btn);
-    }
-  }
-
   function renderFavs() {
+    var sec = document.getElementById("offers");
+    if (!sec) return;
     var box = document.getElementById("favList");
-    if (!box) return;
+    if (!box) {
+      sec.innerHTML = '<div class="mk-section-head"><b>آگهی‌های پسندیده</b></div><div id="favList" style="padding:0 12px"></div>';
+      box = document.getElementById("favList");
+    }
     var list = getFavs();
     if (!list.length) {
       box.innerHTML = '<p style="text-align:center;color:#888;padding:20px">هنوز آگهی‌ای را پسند نکرده‌اید.</p>';
@@ -113,17 +89,17 @@
     var orig = window.showPage;
     window.showPage = function (p) {
       orig(p);
-      if (p === "favorites") renderFavs();
+      if (p === "offers") {
+        renderFavs();
+      }
     };
   }
 
   window.addEventListener("load", function () {
     setTimeout(function () {
       injectStyle();
-      ensureUI();
       hookCard();
       hookShowPage();
-      renderFavs();
     }, 900);
   });
 })();
