@@ -173,4 +173,8 @@ body{background:#f7f5fa!important;color:#30223d!important}
 .tag{background:#f1eaf8!important;color:#755293!important}
 nav{background:#fffdfd!important;border-top:1px solid #eee8f3!important;box-shadow:0 -7px 25px #30203d0d!important}
 nav button.active{color:#8b67b6!important}
-@media(max-width:380px){.mk-hero{min-height:325px!important;padding-inline:17px!important}.mk-hero-copy{margin-top:52px}.mk-hero h1{font-size:22px!important}.mk-listing-photo{height:165px}.mk-categories{gap:8px}}
+@media(max-width:380px){.mk-hero{min-height:325px!important;padding-inline:17px!important}.mk-hero-copy{margin-top:52px}.mk-hero h1{font-size:22px!important}.mk-listing-photo{height:165px}.mk-categories{gap:8px}}header, .mk-appbar {
+  min-height: 230px !important;
+  background-size: cover !important;
+  background-position: center 35% !important;
+}
