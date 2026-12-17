@@ -73,7 +73,7 @@ function initPriceFormatting() {
 function initOnline() {
   const btn = document.createElement("button");
   btn.textContent = "🌐 آنلاین / چت";
-  btn.style.cssText = "position:fixed;bottom:75px;left:14px;z-index:9999;background:#18a66a;color:#fff;border:0;border-radius:30px;padding:10px 16px;font-family:inherit;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer";
+  btn.style.cssText = "position:fixed;bottom:75px;left:14px;z-index:9999;background:#f07822;color:#fff;border:0;border-radius:30px;padding:10px 16px;font-family:inherit;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer";
   document.body.appendChild(btn);
 
   const modal = document.createElement("div");
