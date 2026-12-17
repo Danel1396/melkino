@@ -10,23 +10,32 @@
 </style>
 <link rel="stylesheet" href="melkino-premium.css?v=6">
 </head>
-<body><div class="mk-splash" id="mkSplash"><div class="mk-splash-logo">⌂</div><div class="mk-splash-name">ملکینو</div><p>خانه رویایی شما، همین‌جاست...</p><div class="mk-splash-loader"></div></div><div class="wrap">
+<body><div class="mk-splash" id="mkSplash"><div class="mk-splash-villa" aria-hidden="true"></div><div class="mk-splash-content"><div class="mk-splash-logo">⌂</div><div class="mk-splash-name">ملکینو</div><p>خانه رؤیایی شما، همین‌جاست...</p><div class="mk-splash-loader"></div></div></div><div class="wrap">
 <header class="mk-appbar"><div class="mk-city">📍 <b>تهران</b>⌄</div><div class="mk-logo">ملکینو<span>⌂</span></div><button class="mk-bell" type="button" onclick="toast('اعلان جدیدی ندارید.')">♧<i></i></button></header><main class="content">
 <section id="home">
 <div class="mk-search"><span>⌕</span><input id="melkinoQuickSearch" placeholder="جستجو در میان آگهی‌ها..." oninput="filterHome(this.value)"><button type="button" onclick="toast('فیلترهای پیشرفته به‌زودی فعال می‌شوند.')">☷</button></div>
 <div class="card mk-welcome" id="welcomeCard" style="display:none"><div class="request-row"><div><b id="welcomeTitle">به ملکینو خوش آمدی</b><div class="small" id="welcomeSub">برای شروع، حساب آزمایشی خودت را بساز.</div></div><span class="tag">رایگان</span></div><button class="primary" onclick="showPage('account')" id="startBtn">ورود / ثبت‌نام</button></div>
 <div class="mk-section-head"><b>دسته‌بندی املاک</b><span>انتخاب سریع</span></div>
 <div class="mk-categories">
-<button class="mk-category" onclick="openForm('خرید')"><i>⌂</i><b>خرید ملک</b><small>خانه و آپارتمان</small></button>
-<button class="mk-category" onclick="openForm('فروش')"><i>⇧</i><b>فروش ملک</b><small>ثبت ملک برای فروش</small></button>
-<button class="mk-category" onclick="openForm('رهن و اجاره')"><i>⚿</i><b>رهن و اجاره</b><small>خانه مناسب شما</small></button>
-<button class="mk-category" onclick="showPage('seller')"><i>▦</i><b>مشارکت و پیشنهاد</b><small>ویژه مالکان و مشاوران</small></button>
+<button class="mk-category mk-buy" onclick="openForm('خرید')"><i>⌂</i><b>خرید خانه</b></button>
+<button class="mk-category mk-sell" onclick="openForm('فروش')"><i>⌂</i><b>فروش خانه</b></button>
+<button class="mk-category mk-rent" onclick="openForm('رهن و اجاره')"><i>⚿</i><b>رهن و اجاره</b></button>
+<button class="mk-category mk-partner" onclick="showPage('seller')"><i>▦</i><b>مشارکت</b></button>
+<button class="mk-category mk-map" onclick="showPage('map')"><i>●</i><b>نقشه</b></button>
 </div>
 <div class="mk-banner"><div><b>ملک خود را رایگان معرفی کنید</b><p>آگهی‌ات را ثبت کن و به خریداران بیشتری معرفی شو.</p><button onclick="openForm('فروش')">ثبت آگهی ←</button></div></div>
 <div class="mk-section-head"><b>منتخب ملکینو</b><span>نمونه نمایشی</span></div>
 <article class="mk-listing" onclick="showPage('propertyDetail')"><div class="mk-listing-photo"><img src="https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=900&q=85" alt="ویلای مدرن"><span>فروش</span><button type="button" aria-label="علاقه‌مندی" onclick="event.stopPropagation();toast('برای ذخیره علاقه‌مندی‌ها در نسخه بعد اقدام می‌کنیم.')">♡</button></div><div class="mk-listing-info"><strong>۱۲ میلیارد تومان</strong><b>ویلا مدرن ۲۵۰ متری</b><small>⌖ مازندران، ساری</small><div><span>۲ طبقه</span><span>۴ خواب</span><span>۲۵۰ متر</span></div></div></article>
 <div class="mk-section-head"><b>جدیدترین درخواست‌ها</b><span>مشاهده همه</span></div><p class="sub">درخواست‌های تازه کاربران ملکینو</p><div id="requestList"></div>
 <div class="notice">این نسخه، نمونه قابل آزمایش روی همین دستگاه است. ثبت‌نام پیامکی واقعی، پایگاه‌داده آنلاین و ارسال پیشنهاد بین کاربران پس از اتصال سرور و پنل پیامک فعال می‌شود.</div></section>
+<section id="map" class="hidden">
+<button class="secondary mk-back" onclick="showPage('home')">→ بازگشت به صفحه اصلی</button>
+<div class="section-title">نقشه املاک</div>
+<p class="sub">موقعیت ملک‌ها را روی نقشه بررسی کن. با انتخاب شهر یا محدوده می‌توانی جستجو را دقیق‌تر کنی.</p>
+<div class="mk-map-frame"><iframe title="نقشه شهر تهران" src="https://www.openstreetmap.org/export/embed.html?bbox=51.25%2C35.60%2C51.55%2C35.82&layer=mapnik&marker=35.70%2C51.42" loading="lazy"></iframe></div>
+<a class="mk-map-link" href="https://www.openstreetmap.org/#map=12/35.70/51.42" target="_blank" rel="noopener">باز کردن نقشه بزرگ‌تر ↗</a>
+<div class="notice">نمایش موقعیت دقیق آگهی‌ها پس از ثبت مختصات هر ملک و اتصال نقشه به اطلاعات آگهی‌ها فعال می‌شود.</div>
+</section>
 <section id="propertyDetail" class="hidden">
 <button class="secondary mk-back" onclick="showPage('home')">→ بازگشت به صفحه اصلی</button>
 <div class="mk-detail-photo"><img src="https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1200&q=90" alt="نمای ویلای مدرن"><span>۱ / ۸</span></div>
