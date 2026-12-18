@@ -12,16 +12,10 @@
   "dir": "rtl",
   "icons": [
     {
-      "src": "icons/file_0000000029e88210a68492dae5304343.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "icons/file_0000000029e88210a68492dae5304343.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "icons/amlakan-logo.webp",
+      "sizes": "any",
+      "type": "image/webp",
+      "purpose": "any"
     }
   ]
 }
