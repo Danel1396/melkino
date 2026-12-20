@@ -1,0 +1,49 @@
+/* AMLAKAN typography refinement — intentionally loaded after all existing stylesheets. */
+body{font-size:16px!important}
+.mk-city{font-size:17px!important}
+.mk-logo{font-size:34px!important}
+.mk-search input{font-size:15px!important}
+.mk-section-head b{font-size:19px!important}
+.mk-section-head span{font-size:12px!important}
+.mk-category b{font-size:13px!important}
+.mk-category small{font-size:11px!important}
+.mk-banner b{font-size:23px!important}
+.mk-banner p{font-size:14px!important}
+.mk-banner button{font-size:12px!important}
+.mk-listing-photo>span{font-size:12px!important}
+.mk-listing-info>strong{font-size:17px!important}
+.mk-listing-info>b{font-size:16px!important}
+.mk-listing-info>small{font-size:12px!important}
+.mk-listing-info>div{font-size:12px!important}
+.mk-detail-card>strong{font-size:20px!important}
+.mk-detail-card h2{font-size:20px!important}
+.mk-detail-card>p{font-size:13px!important}
+.mk-specs b{font-size:12px!important}
+.mk-detail-card h3{font-size:16px!important}
+.mk-description{font-size:13px!important}
+.mk-detail-actions button{font-size:13px!important}
+.mk-agent b{font-size:13px!important}
+.mk-agent small{font-size:11px!important}
+.mk-bottom-nav button,.mk-bottom-nav button:not(.mk-add){font-size:12px!important}
+.mk-bottom-nav button strong{font-size:25px!important}
+.section-title{font-size:19px!important}
+.sub{font-size:13px!important}
+.card-head b{font-size:15px!important}
+.meta{font-size:13px!important}
+.price{font-size:17px!important}
+.tag,.badge-demo{font-size:12px!important}
+.primary,.secondary{font-size:14px!important}
+input,select,textarea{font-size:14px!important}
+label{font-size:13px!important}
+.notice,.empty,.small{font-size:12px!important}
+.toast{font-size:14px!important}
+.account-menu-item{font-size:15px!important}
+.account-menu-item span{font-size:22px!important}
+.role-choice{font-size:14px!important}
+@media(max-width:380px){
+  .mk-category b{font-size:12px!important}
+  .mk-section-head b{font-size:18px!important}
+  .mk-listing-info>b{font-size:15px!important}
+  .mk-banner b{font-size:21px!important}
+  .mk-bottom-nav button{font-size:11px!important}
+}
