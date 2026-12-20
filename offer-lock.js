@@ -4,7 +4,6 @@
 
   var reqCache = {};
   var lastCacheTime = 0;
-  var refreshing = false;
   var decorating = false;
 
   function toEnDigits(str) {
@@ -12,37 +11,28 @@
       .replace(/[۰-۹]/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹".indexOf(d); })
       .replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); });
   }
-
-  function cleanPhone(p) {
-    return toEnDigits(p).replace(/[^0-9]/g, "");
-  }
-
+  function cleanPhone(p) { return toEnDigits(p).replace(/[^0-9]/g, ""); }
   function myPhone() {
     var el = document.getElementById("sbPhone");
     var p = el && el.value ? el.value.trim() : "";
     if (!p) p = localStorage.getItem("mk_phone") || "09361963013";
     return cleanPhone(p);
   }
-
   function headers(extra) {
     var h = { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY };
     if (extra) for (var k in extra) h[k] = extra[k];
     return h;
   }
 
-  function refreshCache(force) {
-    if (refreshing) return Promise.resolve();
-    if (!force && Date.now() - lastCacheTime < 1500) return Promise.resolve();
-    refreshing = true;
+  function fetchRequests() {
     return fetch(SB_URL + "/rest/v1/requests?select=id,user_phone,active_offer_id", { headers: headers() })
       .then(function (r) { return r.json(); })
       .then(function (rows) {
         reqCache = {};
         (rows || []).forEach(function (r) { reqCache[String(r.id)] = r; });
         lastCacheTime = Date.now();
-      })
-      .catch(function () {})
-      .then(function () { refreshing = false; });
+        return reqCache;
+      });
   }
 
   function lockRequest(reqId, offerId) {
@@ -50,12 +40,17 @@
       method: "PATCH",
       headers: headers({ "Content-Type": "application/json" }),
       body: JSON.stringify({ active_offer_id: offerId })
-    }).then(function () { return refreshCache(true); })
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error("PATCH failed " + res.status);
+        return fetchRequests();
+      })
       .then(function () {
+        decorate();
         var btn = document.getElementById("sbRefresh");
         if (btn) btn.click();
       })
-      .catch(function () {});
+      .catch(function (e) { console.error("lockRequest failed", e); });
   }
 
   window.__lockCancel = function (requestId) {
@@ -68,20 +63,22 @@
       body: JSON.stringify({ active_offer_id: null })
     })
       .then(function () {
-        if (!activeId) return;
-        return fetch(SB_URL + "/rest/v1/offers?id=eq." + activeId, {
-          method: "PATCH",
-          headers: headers({ "Content-Type": "application/json" }),
-          body: JSON.stringify({ status: "rejected" })
-        });
+        if (activeId) {
+          return fetch(SB_URL + "/rest/v1/offers?id=eq." + activeId, {
+            method: "PATCH",
+            headers: headers({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ status: "rejected" })
+          });
+        }
       })
-      .then(function () { return refreshCache(true); })
+      .then(function () { return fetchRequests(); })
       .then(function () {
+        decorate();
         var btn = document.getElementById("sbRefresh");
         if (btn) btn.click();
-        alert("قفل برداشته شد؛ فروشنده‌های دیگر می‌توانند پیشنهاد بدهند.");
+        alert("قفل برداشته شد.");
       })
-      .catch(function (e) { alert("خطا در لغو معامله: " + e.message); });
+      .catch(function (e) { alert("خطا: " + e.message); });
   };
 
   var origFetch = window.fetch.bind(window);
@@ -102,14 +99,16 @@
       }
       return origFetch(url, opt).then(function (res) {
         if (res.ok) {
-          try {
-            res.clone().json().then(function (data) {
-              var offer = Array.isArray(data) ? data[0] : data;
-              if (offer && offer.id && offer.request_id) {
-                lockRequest(offer.request_id, offer.id);
+          res.clone().json().then(function (data) {
+            var offer = Array.isArray(data) ? data[0] : data;
+            if (offer && offer.id && offer.request_id) {
+              if (reqCache[String(offer.request_id)]) {
+                reqCache[String(offer.request_id)].active_offer_id = offer.id;
               }
-            }).catch(function () {});
-          } catch (e) {}
+              lastCacheTime = Date.now();
+              lockRequest(offer.request_id, offer.id);
+            }
+          }).catch(function (e) { console.error(e); });
         }
         return res;
       });
@@ -155,11 +154,9 @@
         if (!r) continue;
         b.setAttribute("data-lock-decorated", "1");
         if (!r.active_offer_id) continue;
-
         var row = b.parentNode;
         var card = row && row.parentNode;
         var isBuyer = cleanPhone(r.user_phone) === myPhone();
-
         if (isBuyer) {
           b.textContent = "🔒 لغو معامله / رد پیشنهاد";
           b.style.background = "#b94b4b";
@@ -182,24 +179,29 @@
           }
         }
       }
-    } finally {
-      decorating = false;
-    }
+    } finally { decorating = false; }
+  }
+
+  function setupObserver() {
+    var list = document.getElementById("sbList");
+    if (!list || list.__lockObserved) return;
+    list.__lockObserved = true;
+    var obs = new MutationObserver(function () { decorate(); });
+    obs.observe(list, { childList: true, subtree: true });
   }
 
   function tick() {
     ensureWrap();
-    if (document.getElementById("sbList")) {
-      if (Date.now() - lastCacheTime > 1500 && !refreshing) {
-        refreshCache(true).then(decorate);
-      } else {
-        decorate();
-      }
+    setupObserver();
+    if (Date.now() - lastCacheTime > 1500) {
+      fetchRequests().then(decorate);
+    } else {
+      decorate();
     }
   }
 
   window.addEventListener("load", function () {
-    setInterval(tick, 800);
+    setInterval(tick, 700);
     setTimeout(tick, 1000);
   });
 })();
