@@ -32,7 +32,9 @@
       list.unshift(snapshot(r));
       setFavs(list);
     }
-    if (typeof window.render === "function") window.render();
+    if (typeof window.render === "function") {
+      try { window.render(); } catch (e) {}
+    }
     renderFavs();
   }
 
@@ -64,14 +66,46 @@
     };
   }
 
-  function renderFavs() {
+  function ensureOffersIntact() {
     var sec = document.getElementById("offers");
     if (!sec) return;
-    var box = document.getElementById("favList");
-    if (!box) {
-      sec.innerHTML = '<div class="mk-section-head"><b>آگهی‌های پسندیده</b></div><div id="favList" style="padding:0 12px"></div>';
-      box = document.getElementById("favList");
+    if (!document.getElementById("offerList")) {
+      var div = document.createElement("div");
+      div.id = "offerList";
+      sec.appendChild(div);
     }
+  }
+
+  function ensureFavoritesSection() {
+    if (document.getElementById("favorites")) return;
+    var main = document.querySelector("main");
+    if (!main) return;
+    var sec = document.createElement("section");
+    sec.id = "favorites";
+    sec.className = "hidden";
+    sec.innerHTML = '<div class="section-title">آگهی‌های پسندیده</div><div id="favList"></div>';
+    main.appendChild(sec);
+  }
+
+  function ensureFavoritesNavButton() {
+    var nav = document.querySelector("nav.mk-bottom-nav") || document.querySelector("nav");
+    if (!nav) return;
+    if (nav.querySelector('button[data-page="favorites"]')) return;
+    var allBtns = nav.querySelectorAll("button");
+    for (var i = 0; i < allBtns.length; i++) {
+      if (allBtns[i].textContent.indexOf("علاقه‌مندی") >= 0) {
+        allBtns[i].setAttribute("data-page", "favorites");
+        allBtns[i].onclick = function () { window.showPage("favorites"); };
+        return;
+      }
+    }
+  }
+
+  function renderFavs() {
+    var sec = document.getElementById("favorites");
+    if (!sec) return;
+    var box = document.getElementById("favList");
+    if (!box) return;
     var list = getFavs();
     if (!list.length) {
       box.innerHTML = '<p style="text-align:center;color:#888;padding:20px">هنوز آگهی‌ای را پسند نکرده‌اید.</p>';
@@ -88,8 +122,8 @@
     window.__favShowHooked = true;
     var orig = window.showPage;
     window.showPage = function (p) {
-      orig(p);
-      if (p === "offers") {
+      try { orig(p); } catch (e) {}
+      if (p === "favorites") {
         renderFavs();
       }
     };
@@ -98,8 +132,12 @@
   window.addEventListener("load", function () {
     setTimeout(function () {
       injectStyle();
+      ensureOffersIntact();
+      ensureFavoritesSection();
+      ensureFavoritesNavButton();
       hookCard();
       hookShowPage();
+      renderFavs();
     }, 900);
   });
 })();
