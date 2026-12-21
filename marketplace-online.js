@@ -71,6 +71,16 @@
     if (loading) return;
     loading = true;
     try {
+      var ownerPhone = phone();
+      if (/^09[0-9]{9}$/.test(ownerPhone) && typeof requests !== "undefined" && Array.isArray(requests)) {
+        var localPending = requests.slice().filter(function (r) {
+          return r && !r.sample && !r._onlineMarket && !r.server_id && r.deal !== "رهن و اجاره";
+        });
+        for (var i = 0; i < localPending.length; i++) {
+          try { await publish(localPending[i], digits(localPending[i].user_phone || ownerPhone).replace(/[^0-9]/g, "")); }
+          catch (migrationError) { console.error("Amlakan local request migration failed:", migrationError); }
+        }
+      }
       var rows = await api("requests?select=*&order=created_at.desc");
       var remote = (rows || []).map(unpack).filter(function (r) { return r.deal !== "رهن و اجاره"; });
       if (typeof requests !== "undefined" && Array.isArray(requests)) {
