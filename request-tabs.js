@@ -1,74 +1,82 @@
 (function () {
   var currentFilter = "خرید";
+  var labels = {
+    "خرید": "آگهی‌ها و درخواست‌های خرید",
+    "فروش": "آگهی‌های فروش",
+    "رهن و اجاره": "آگهی‌های رهن و اجاره",
+    "مشارکت": "آگهی‌های مشارکت"
+  };
 
   function getFilteredRequests() {
-    if (typeof requests === "undefined" || !requests) return [];
+    if (typeof requests === "undefined" || !Array.isArray(requests)) return [];
     return requests.filter(function (r) {
-      var deal = String(r.deal || "");
-      if (currentFilter === "خرید") return deal.indexOf("خرید") >= 0;
-      if (currentFilter === "فروش") return deal.indexOf("فروش") >= 0;
-      if (currentFilter === "رهن و اجاره") return deal.indexOf("رهن") >= 0 || deal.indexOf("اجاره") >= 0;
-      return true;
+      return String(r.deal || "").trim() === currentFilter;
     });
+  }
+
+  function updateHeading() {
+    var title = document.getElementById("sellerTitle");
+    var subtitle = document.getElementById("sellerSubtitle");
+    if (title) title.textContent = labels[currentFilter] || "آگهی‌های املاکان";
+    if (subtitle) subtitle.textContent = "فقط موارد مربوط به بخش «" + currentFilter + "» نمایش داده می‌شود.";
   }
 
   function filterSellerList() {
     var list = document.getElementById("sellerList");
-    if (!list) return;
-    if (typeof requests === "undefined" || !requests) return;
-    if (typeof card !== "function") return;
-
+    if (!list || typeof requests === "undefined" || !Array.isArray(requests) || typeof card !== "function") return;
     var filtered = getFilteredRequests();
-    if (filtered.length) {
-      list.innerHTML = filtered.map(function (r) { return card(r, true); }).join("");
-    } else {
-      list.innerHTML = "<p style='text-align:center;color:#888;padding:20px'>درخواستی در این دسته وجود ندارد</p>";
-    }
+    list.innerHTML = filtered.length
+      ? filtered.map(function (r) { return card(r, false); }).join("")
+      : "<p style='text-align:center;color:#888;padding:20px'>هنوز آگهی یا درخواستی در این بخش ثبت نشده است.</p>";
+    updateHeading();
   }
+
+  function activateTab(filter) {
+    currentFilter = labels[filter] ? filter : "خرید";
+    var tabs = document.getElementById("reqTabs");
+    if (tabs) tabs.querySelectorAll(".req-tab").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-filter") === currentFilter);
+    });
+    filterSellerList();
+  }
+
+  window.openCategoryListings = function (filter) {
+    activateTab(filter);
+    if (typeof showPage === "function") showPage("seller");
+    setTimeout(filterSellerList, 50);
+  };
 
   function addTabs() {
     if (document.getElementById("reqTabs")) return;
     var sellerList = document.getElementById("sellerList");
     if (!sellerList || !sellerList.parentNode) return;
-
     var tabsDiv = document.createElement("div");
     tabsDiv.id = "reqTabs";
-    tabsDiv.style.cssText = "display:flex;gap:8px;margin:12px 0;direction:rtl";
-    tabsDiv.innerHTML = '<button data-filter="خرید" class="req-tab">خرید</button>'
-      + '<button data-filter="فروش" class="req-tab">فروش</button>'
-      + '<button data-filter="رهن و اجاره" class="req-tab">رهن و اجاره</button>';
+    tabsDiv.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;direction:rtl";
+    tabsDiv.innerHTML = ['خرید','فروش','رهن و اجاره','مشارکت'].map(function (name) {
+      return '<button data-filter="' + name + '" class="req-tab">' + name + '</button>';
+    }).join("");
 
     if (!document.getElementById("reqTabsStyle")) {
       var style = document.createElement("style");
       style.id = "reqTabsStyle";
-      style.textContent = ".req-tab{flex:1;padding:10px 4px;border:0;border-radius:10px;background:#e5ecf1;color:#142b45;font-family:inherit;font-size:13px;font-weight:bold;cursor:pointer}"
+      style.textContent = ".req-tab{padding:11px 5px;border:0;border-radius:10px;background:#e5ecf1;color:#142b45;font-family:inherit;font-size:13px;font-weight:bold;cursor:pointer}"
         + ".req-tab.active{background:#18a66a;color:#fff}";
       document.head.appendChild(style);
     }
-
     sellerList.parentNode.insertBefore(tabsDiv, sellerList);
-
     tabsDiv.querySelectorAll(".req-tab").forEach(function (btn) {
-      btn.onclick = function () {
-        currentFilter = btn.getAttribute("data-filter");
-        tabsDiv.querySelectorAll(".req-tab").forEach(function (b) {
-          b.classList.toggle("active", b === btn);
-        });
-        filterSellerList();
-      };
+      btn.onclick = function () { activateTab(btn.getAttribute("data-filter")); };
     });
-
-    var first = tabsDiv.querySelector('.req-tab[data-filter="خرید"]');
-    if (first) first.classList.add("active");
+    activateTab(currentFilter);
   }
 
   function hookRender() {
-    if (window.__renderHooked) return;
-    if (typeof window.render !== "function") return;
-    window.__renderHooked = true;
-    var orig = window.render;
+    if (window.__amlakanCategoryRenderHooked || typeof window.render !== "function") return;
+    window.__amlakanCategoryRenderHooked = true;
+    var original = window.render;
     window.render = function () {
-      orig();
+      original.apply(this, arguments);
       filterSellerList();
     };
   }
@@ -81,7 +89,7 @@
     if (visible && !wasVisible) {
       addTabs();
       hookRender();
-      setTimeout(filterSellerList, 100);
+      setTimeout(filterSellerList, 80);
     }
     wasVisible = visible;
   }
