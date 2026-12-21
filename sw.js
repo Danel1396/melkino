@@ -1,4 +1,4 @@
-const CACHE = "amlakan-shell-v51";
+const CACHE = "amlakan-shell-v52";
 const ASSETS = [
   "./",
   "./index.html",
@@ -47,4 +47,29 @@ self.addEventListener("fetch", (e) => {
         caches.match(e.request).then((cached) => cached || caches.match("./index.html"))
       )
   );
+});
+
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) {
+    data = { body: event.data ? event.data.text() : "یک پیام جدید دریافت کردید." };
+  }
+  event.waitUntil(self.registration.showNotification(data.title || "پیام جدید در املاکان", {
+    body: data.body || "یک پیام جدید دریافت کردید.",
+    icon: "./icons/amlakan-logo.webp",
+    badge: "./icons/icon-192.png",
+    data: { url: data.url || "./index.html" },
+    tag: data.tag || "amlakan-new-message"
+  }));
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || "./index.html", self.location.origin).href;
+  event.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+    for (const client of windows) {
+      if (client.url.startsWith(self.location.origin) && "focus" in client) return client.focus();
+    }
+    return clients.openWindow(target);
+  }));
 });
