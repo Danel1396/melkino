@@ -98,7 +98,7 @@
     var needsOwner = legacy.some(function (r) { return !normalizePhone(r.user_phone); });
     if (!window.__amlakanLegacyRentalConsent) {
       var message = "تعداد " + legacy.length + " آگهی قدیمی رهن و اجاره پیدا شد. آن‌ها روی سرور منتشر شوند؟" +
-        (needsOwner ? "\\nآگهی‌هایی که شماره مالک ندارند به شماره " + currentPhone + " نسبت داده می‌شوند." : "");
+        (needsOwner ? "\nآگهی‌هایی که شماره مالک ندارند به شماره " + currentPhone + " نسبت داده می‌شوند." : "");
       if (!window.confirm(message)) return;
       window.__amlakanLegacyRentalConsent = true;
     }
