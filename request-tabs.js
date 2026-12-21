@@ -15,14 +15,14 @@
   }
 
   function updateHeading() {
-    var title = document.getElementById("sellerTitle");
-    var subtitle = document.getElementById("sellerSubtitle");
+    var title = document.getElementById("categoryTitle");
+    var subtitle = document.getElementById("categorySubtitle");
     if (title) title.textContent = labels[currentFilter] || "آگهی‌های املاکان";
     if (subtitle) subtitle.textContent = "فقط موارد مربوط به بخش «" + currentFilter + "» نمایش داده می‌شود.";
   }
 
   function filterSellerList() {
-    var list = document.getElementById("sellerList");
+    var list = document.getElementById("categoryList");
     if (!list || typeof requests === "undefined" || !Array.isArray(requests) || typeof card !== "function") return;
     var filtered = getFilteredRequests();
     list.innerHTML = filtered.length
@@ -42,14 +42,14 @@
 
   window.openCategoryListings = function (filter) {
     activateTab(filter);
-    if (typeof showPage === "function") showPage("seller");
+    if (typeof showPage === "function") showPage("categoryListings");
     setTimeout(filterSellerList, 50);
   };
 
   function addTabs() {
     if (document.getElementById("reqTabs")) return;
-    var sellerList = document.getElementById("sellerList");
-    if (!sellerList || !sellerList.parentNode) return;
+    var categoryList = document.getElementById("categoryList");
+    if (!categoryList || !categoryList.parentNode) return;
     var tabsDiv = document.createElement("div");
     tabsDiv.id = "reqTabs";
     tabsDiv.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;direction:rtl";
@@ -64,7 +64,7 @@
         + ".req-tab.active{background:#18a66a;color:#fff}";
       document.head.appendChild(style);
     }
-    sellerList.parentNode.insertBefore(tabsDiv, sellerList);
+    categoryList.parentNode.insertBefore(tabsDiv, categoryList);
     tabsDiv.querySelectorAll(".req-tab").forEach(function (btn) {
       btn.onclick = function () { activateTab(btn.getAttribute("data-filter")); };
     });
@@ -83,7 +83,7 @@
 
   var wasVisible = false;
   function checkSellerVisible() {
-    var seller = document.getElementById("seller");
+    var seller = document.getElementById("categoryListings");
     if (!seller) return;
     var visible = !seller.classList.contains("hidden");
     if (visible && !wasVisible) {

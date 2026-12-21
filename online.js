@@ -58,6 +58,7 @@ function escapeHtml(v) {
 let currentChat = null;
 let pollTimer = null;
 let inboxLoading = false;
+let inboxLoadSeq = 0;
 
 function initOnline() {
   const seller = document.getElementById("seller");
@@ -110,7 +111,7 @@ function initOnline() {
 }
 
 async function loadInbox() {
-  if (inboxLoading) return;
+  const loadSeq = ++inboxLoadSeq;
   const host = document.getElementById("sellerList");
   if (!host) return;
   const phoneInput = document.getElementById("inboxPhone");
@@ -125,6 +126,7 @@ async function loadInbox() {
   try {
     const p = encodeURIComponent(phone);
     const msgs = await sb(`messages?select=request_id,buyer_phone,seller_phone,body,created_at&or=(buyer_phone.eq.${p},seller_phone.eq.${p})&order=created_at.desc`);
+    if (loadSeq !== inboxLoadSeq) return;
     const seen = {};
     (msgs || []).forEach(m => {
       const buyer = normalizePhone(m.buyer_phone), seller = normalizePhone(m.seller_phone);
@@ -144,12 +146,13 @@ async function loadInbox() {
         <button type="button" aria-label="حذف گفتگو" onclick="window.__amlakanDeleteChat('${escapeHtml(x.key)}')" style="border:0;border-radius:9px;background:#fff0f0;color:#b94b4b;padding:10px 9px;font:inherit;font-size:12px;white-space:nowrap">حذف گفتگو</button>
       </div>`).join("") : '<div class="empty">هنوز گفت‌وگویی ندارید.</div>';
   } catch (e) {
-    host.innerHTML = '<div class="empty">دریافت پیام‌ها ممکن نشد. اتصال اینترنت و شماره موبایل را بررسی کنید.</div>';
-  } finally { inboxLoading = false; }
+    if (loadSeq === inboxLoadSeq) host.innerHTML = '<div class="empty">دریافت پیام‌ها ممکن نشد. اتصال اینترنت و شماره موبایل را بررسی کنید.</div>';
+  } finally { if (loadSeq === inboxLoadSeq) inboxLoading = false; }
 }
 
 window.__amlakanDeleteChat = function(key) {
-  const phone = myPhone();
+  const phoneInput = document.getElementById("inboxPhone");
+  const phone = normalizePhone(phoneInput && phoneInput.value || myPhone());
   if (!phone || !key) return;
   if (!confirm("این گفتگو فقط از فهرست پیام‌های شما حذف شود؟ پیام‌های طرف مقابل و سوابق سرور پاک نمی‌شوند.")) return;
   const hidden = getHiddenChats(phone);
