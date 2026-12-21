@@ -57,8 +57,85 @@ function escapeHtml(v) {
 }
 let currentChat = null;
 let pollTimer = null;
+
 let inboxLoading = false;
 let inboxLoadSeq = 0;
+let messageNotifyTimer = null;
+let messageNotifyStarted = false;
+function messageSeenKey(phone) { return "amlakan_messages_seen_" + normalizePhone(phone); }
+function messageNotifiedKey(phone) { return "amlakan_messages_notified_" + normalizePhone(phone); }
+function updateMessageBadge(count) {
+  const badge = document.getElementById("messageUnreadBadge");
+  if (!badge) return;
+  const n = Math.max(0, Number(count) || 0);
+  badge.textContent = n > 99 ? "99+" : String(n);
+  badge.style.display = n ? "inline-block" : "none";
+}
+function markMessagesRead() {
+  const p = myPhone();
+  if (!p) return;
+  localStorage.setItem(messageSeenKey(p), new Date().toISOString());
+  updateMessageBadge(0);
+}
+window.__amlakanEnableNotifications = async function() {
+  if (!("Notification" in window)) {
+    toast("مرورگر این گوشی از اعلان پشتیبانی نمی‌کند.");
+    return;
+  }
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission === "granted") {
+      toast("اعلان پیام‌ها فعال شد.");
+      checkMessageNotifications(true);
+    } else toast("اجازه اعلان داده نشد؛ از تنظیمات مرورگر فعالش کنید.");
+  } catch (e) { toast("فعال‌سازی اعلان ممکن نشد."); }
+};
+async function checkMessageNotifications(initial) {
+  const phone = myPhone();
+  if (!/^09[0-9]{9}$/.test(phone)) return;
+  try {
+    const p = encodeURIComponent(phone);
+    const rows = await sb(`messages?select=request_id,buyer_phone,seller_phone,body,created_at&or=(buyer_phone.eq.${p},seller_phone.eq.${p})&order=created_at.desc`);
+    const incoming = (rows || []).filter(m =>
+      normalizePhone(m.seller_phone) !== phone &&
+      (normalizePhone(m.buyer_phone) === phone || normalizePhone(m.seller_phone) === phone)
+    );
+    const seenAt = localStorage.getItem(messageSeenKey(phone));
+    const notifiedAt = localStorage.getItem(messageNotifiedKey(phone));
+    const newest = incoming.reduce((v,m) => Math.max(v, Date.parse(m.created_at || "") || 0), 0);
+    if (!seenAt && !notifiedAt) {
+      const baseline = new Date().toISOString();
+      localStorage.setItem(messageSeenKey(phone), baseline);
+      localStorage.setItem(messageNotifiedKey(phone), baseline);
+      updateMessageBadge(0);
+      return;
+    }
+    const seenMs = Date.parse(seenAt || "") || 0;
+    const unread = incoming.filter(m => (Date.parse(m.created_at || "") || 0) > seenMs);
+    updateMessageBadge(unread.length);
+    const notifiedMs = Date.parse(notifiedAt || "") || 0;
+    const fresh = initial ? [] : incoming.filter(m => (Date.parse(m.created_at || "") || 0) > notifiedMs);
+    if (fresh.length && document.visibilityState === "visible" && "Notification" in window && Notification.permission === "granted") {
+      const latest = fresh[0];
+      const options = { body: "یک پیام جدید دریافت کردید.", icon: "./icons/amlakan-logo.webp", tag: "amlakan-message-" + latest.request_id };
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        await reg.showNotification("پیام جدید در املاکان", options);
+      } else new Notification("پیام جدید در املاکان", options);
+    }
+    if (newest) localStorage.setItem(messageNotifiedKey(phone), new Date(newest).toISOString());
+  } catch (e) { console.warn("Amlakan message notification check failed:", e); }
+}
+function startMessageNotifications() {
+  if (messageNotifyStarted) return;
+  messageNotifyStarted = true;
+  checkMessageNotifications(true);
+  messageNotifyTimer = setInterval(() => checkMessageNotifications(false), 15000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") checkMessageNotifications(false);
+  });
+}
+
 
 function initOnline() {
   const seller = document.getElementById("seller");
@@ -102,11 +179,12 @@ function initOnline() {
     window.__amlakanInboxPageHook = true;
     window.showPage = function(page) {
       const result = originalShowPage.apply(this, arguments);
-      if (page === "seller") setTimeout(loadInbox, 80);
+      if (page === "seller") { markMessagesRead(); setTimeout(loadInbox, 80); }
       return result;
     };
   }
   window.__amlakanRefreshInbox = loadInbox;
+  startMessageNotifications();
   loadInbox();
 }
 
