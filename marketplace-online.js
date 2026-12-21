@@ -95,7 +95,7 @@
           var q = document.getElementById("melkinoQuickSearch");
           filterHome(q ? q.value : "");
         }
-        if (typeof window.openCategoryListings === "function" && window.__amlakanRefreshCategory) window.__amlakanRefreshCategory();
+
       }
     } catch (e) {
       console.error("Amlakan marketplace loading failed:", e);
@@ -106,12 +106,13 @@
     window.__amlakanMarketSaveHooked = true;
     var original = window.saveRequest;
     window.saveRequest = async function () {
-      var before = (typeof requests !== "undefined" ? requests : []).length;
+      var previousIds = {};
+      (typeof requests !== "undefined" ? requests : []).forEach(function (x) { previousIds[String(x.id)] = true; });
       await original.apply(this, arguments);
       var r = (typeof requests !== "undefined" ? requests : []).find(function (x) {
-        return !x.sample && !x._onlineMarket && !x.server_id && x.deal !== "رهن و اجاره";
+        return x && !previousIds[String(x.id)] && !x.sample && !x._onlineMarket && !x.server_id && x.deal !== "رهن و اجاره";
       });
-      if (!r || (typeof requests !== "undefined" && requests.length < before)) return;
+      if (!r) return;
       var p = phone();
       if (!/^09[0-9]{9}$/.test(p)) {
         alert("درخواست روی گوشی ذخیره شد، اما برای انتشار آنلاین باید ابتدا با شماره موبایل معتبر وارد حساب شوید.");
