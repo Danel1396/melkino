@@ -6,7 +6,7 @@ function fmtPrice(v) {
 document.addEventListener("input", function (e) {
   var el = e.target;
   if (!el || el.tagName !== "INPUT") return;
-  if (el.id === "budget" || (el.id || "").toLowerCase().indexOf("budget") >= 0) {
+  if (["budget", "maxDeposit", "maxRent"].includes(el.id) || (el.id || "").toLowerCase().indexOf("budget") >= 0) {
     if (el.type === "number") {
       el.type = "text";
       el.setAttribute("inputmode", "numeric");
@@ -17,13 +17,14 @@ document.addEventListener("input", function (e) {
 
 window.addEventListener("load", function () {
   setTimeout(function () {
-    var b = document.getElementById("budget");
-    if (b) {
+    ["budget", "maxDeposit", "maxRent"].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (!b) return;
       if (b.type === "number") {
         b.type = "text";
         b.setAttribute("inputmode", "numeric");
       }
       if (b.value) b.value = fmtPrice(b.value);
-    }
+    });
   }, 500);
 });

@@ -72,15 +72,17 @@ function initPriceFormatting() {
 
 function initOnline() {
   const btn = document.createElement("button");
-  btn.textContent = "🌐 آنلاین / چت";
-  btn.style.cssText = "position:fixed;bottom:75px;left:14px;z-index:9999;background:#f07822;color:#fff;border:0;border-radius:30px;padding:10px 16px;font-family:inherit;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer";
-  document.body.appendChild(btn);
+  btn.textContent = "🌐 چت آنلاین و پیام‌ها";
+  btn.style.cssText = "display:block;width:100%;margin:10px 0 14px;padding:13px 16px;background:#f07822;color:#fff;border:0;border-radius:14px;font-family:inherit;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,.10);cursor:pointer";
+  btn.type = "button";
+  var messagesSection = document.getElementById("seller");
+  if (messagesSection) messagesSection.insertBefore(btn, messagesSection.firstChild);
 
   const modal = document.createElement("div");
   modal.style.cssText = "display:none;position:fixed;inset:0;background:#fff;z-index:9998;overflow:auto;direction:rtl;font-family:Tahoma,Arial,sans-serif;padding:16px";
   modal.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-      <h2 style="margin:0;color:#142b45">ملکینو آنلاین و چت</h2>
+      <h2 style="margin:0;color:#142b45">املاکان؛ پیام‌ها و گفت‌وگوی آنلاین</h2>
       <button id="sbClose" style="border:0;background:#eee;padding:8px 12px;border-radius:8px;font-size:16px">بستن ✕</button>
     </div>
     <div style="background:#f3f6f8;padding:10px;border-radius:10px;margin-bottom:12px">
