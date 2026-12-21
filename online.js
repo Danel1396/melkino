@@ -2,291 +2,225 @@ const SB_URL = "https://kocglzkuqqqnypjgkbpm.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtvY2dsemt1cXFxbnlwamdrYnBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMzQzNzIsImV4cCI6MjExMjkxMDM3Mn0.UeGOq4VMxbnkQ-AMh5McUvWGp0CIWSwU1_ceHrefkVs";
 
 async function sb(path, method = "GET", body = null) {
-  const opt = {
-    method,
-    headers: {
-      apikey: SB_KEY,
-      Authorization: "Bearer " + SB_KEY,
-      "Content-Type": "application/json",
-      Prefer: "return=representation"
-    }
-  };
+  const opt = { method, headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json", Prefer: "return=representation" } };
   if (body) opt.body = JSON.stringify(body);
   const res = await fetch(SB_URL + "/rest/v1/" + path, opt);
   if (!res.ok) throw new Error(await res.text());
   return res.status === 204 ? null : res.json();
 }
-
 function myPhone() {
-  try {
-    const account = JSON.parse(localStorage.getItem("mk_user") || "null");
-    if (account && account.phone) return String(account.phone);
-  } catch (e) {}
-  return localStorage.getItem("mk_phone") || "";
+  try { const a = JSON.parse(localStorage.getItem("mk_user") || "null"); if (a && a.phone) return normalizePhone(a.phone); } catch (e) {}
+  return normalizePhone(localStorage.getItem("mk_phone") || "");
 }
-
+function normalizePhone(v) {
+  return String(v || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^0-9]/g, "");
+}
 function toEnDigits(str) {
-  return String(str || "")
-    .replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
-    .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  return String(str || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
 }
-
 function formatPrice(n) {
-  const digits = toEnDigits(n).replace(/[^0-9]/g, "");
-  return digits ? Number(digits).toLocaleString("en-US") : "";
+  const d = toEnDigits(n).replace(/[^0-9]/g, "");
+  return d ? Number(d).toLocaleString("en-US") : "";
 }
-
 function initPriceFormatting() {
-  document.addEventListener("input", (e) => {
+  document.addEventListener("input", e => {
     const el = e.target;
     if (!el || !el.id) return;
     if (el.id === "budget" || el.id.toLowerCase().includes("budget")) {
-      if (el.type === "number") {
-        el.type = "text";
-        el.setAttribute("inputmode", "numeric");
-      }
-      const digits = toEnDigits(el.value).replace(/[^0-9]/g, "");
-      el.value = digits ? Number(digits).toLocaleString("en-US") : "";
+      if (el.type === "number") { el.type = "text"; el.setAttribute("inputmode", "numeric"); }
+      const d = toEnDigits(el.value).replace(/[^0-9]/g, "");
+      el.value = d ? Number(d).toLocaleString("en-US") : "";
     }
   }, true);
-
-  const formatLongNumbers = (root) => {
+  const formatLongNumbers = root => {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
       if (!node.nodeValue || /^\s*$/.test(node.nodeValue)) continue;
       if (node.parentElement && node.parentElement.tagName === "INPUT") continue;
       const en = toEnDigits(node.nodeValue);
-      const formatted = en.replace(/\b(?!09)\d{7,}\b/g, (m) =>
-        Number(m).toLocaleString("en-US")
-      );
+      const formatted = en.replace(/\b(?!09)\d{7,}\b/g, m => Number(m).toLocaleString("en-US"));
       if (formatted !== node.nodeValue) node.nodeValue = formatted;
     }
   };
-
   formatLongNumbers(document.body);
-
   let timer = null;
-  const obs = new MutationObserver(() => {
-    clearTimeout(timer);
-    timer = setTimeout(() => formatLongNumbers(document.body), 100);
-  });
+  const obs = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(() => formatLongNumbers(document.body), 100); });
   obs.observe(document.body, { childList: true, subtree: true });
 }
+function hiddenChatKey(phone) { return "amlakan_hidden_chats_" + normalizePhone(phone); }
+function getHiddenChats(phone) {
+  try { const v = JSON.parse(localStorage.getItem(hiddenChatKey(phone)) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+}
+function escapeHtml(v) {
+  return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+let currentChat = null;
+let pollTimer = null;
+let inboxLoading = false;
 
 function initOnline() {
-  const btn = document.createElement("button");
-  btn.textContent = "🌐 چت آنلاین و پیام‌ها";
-  btn.style.cssText = "display:block;width:100%;margin:10px 0 14px;padding:13px 16px;background:#f07822;color:#fff;border:0;border-radius:14px;font-family:inherit;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,.10);cursor:pointer";
-  btn.type = "button";
-  var messagesSection = document.getElementById("seller");
-  if (messagesSection) messagesSection.insertBefore(btn, messagesSection.firstChild);
-
+  const seller = document.getElementById("seller");
+  if (!seller) return;
   const modal = document.createElement("div");
-  modal.style.cssText = "display:none;position:fixed;inset:0;background:#fff;z-index:9998;overflow:auto;direction:rtl;font-family:Tahoma,Arial,sans-serif;padding:16px";
+  modal.id = "amlakanChatModal";
+  modal.style.cssText = "display:none;position:fixed;inset:0;background:#fff;z-index:2147483000;overflow:auto;direction:rtl;font-family:Tahoma,Arial,sans-serif;padding:16px";
   modal.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-      <h2 style="margin:0;color:#142b45">املاکان؛ پیام‌ها و گفت‌وگوی آنلاین</h2>
-      <button id="sbClose" style="border:0;background:#eee;padding:8px 12px;border-radius:8px;font-size:16px">بستن ✕</button>
+      <h2 id="sbChatTitle" style="margin:0;color:#142b45;font-size:18px">گفت‌وگوی املاکان</h2>
+      <button id="sbClose" type="button" style="border:0;background:#eee;padding:8px 12px;border-radius:8px;font-size:16px">بستن ✕</button>
     </div>
-    <div style="background:#f3f6f8;padding:10px;border-radius:10px;margin-bottom:12px">
-      <div style="font-size:13px;color:#555;margin-bottom:6px">شماره شما در نسخه آنلاین:</div>
-      <input id="sbPhone" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px" placeholder="09xxxxxxxxx">
-      <button id="sbNewReq" style="margin-top:8px;width:100%;padding:10px;background:#18a66a;color:#fff;border:0;border-radius:8px">➕ ثبت درخواست آنلاین</button>
-      <button id="sbRefresh" style="margin-top:8px;width:100%;padding:10px;background:#142b45;color:#fff;border:0;border-radius:8px">به‌روزرسانی درخواست‌های آنلاین</button>
-    </div>
-    <div id="sbThreads" style="margin:12px 0"></div>
-    <div id="sbList"></div>
-    <div id="sbChat" style="display:none;margin-top:12px;border-top:2px solid #18a66a;padding-top:12px">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <h3 id="sbChatTitle" style="margin:0;color:#142b45">چت</h3>
-        <button id="sbChatBack" style="border:0;background:#eee;padding:6px 10px;border-radius:8px">بازگشت</button>
-      </div>
-      <div id="sbMsgs" style="height:260px;overflow:auto;background:#f3f6f8;border-radius:10px;padding:10px;margin:10px 0"></div>
+    <div id="sbList" style="display:none"></div>
+    <div id="sbChat" style="display:block;margin-top:12px;border-top:2px solid #18a66a;padding-top:12px">
+      <div id="sbMsgs" style="height:65vh;overflow:auto;background:#f3f6f8;border-radius:10px;padding:10px;margin:10px 0"></div>
       <div style="display:flex;gap:6px">
         <input id="sbMsgInput" style="flex:1;padding:10px;border:1px solid #ccc;border-radius:8px" placeholder="پیام خود را بنویسید...">
-        <button id="sbSend" style="padding:10px 14px;background:#18a66a;color:#fff;border:0;border-radius:8px">ارسال</button>
+        <button id="sbSend" type="button" style="padding:10px 14px;background:#18a66a;color:#fff;border:0;border-radius:8px">ارسال</button>
       </div>
-    </div>
-  `;
+    </div>`;
   document.body.appendChild(modal);
 
-  let currentChat = null;
-  let pollTimer = null;
-
-  btn.onclick = () => {
-    modal.style.display = "block";
-    document.getElementById("sbPhone").value = myPhone();
-    loadOnline();
+  const refresh = document.getElementById("inboxRefresh");
+  const phoneInput = document.getElementById("inboxPhone");
+  if (phoneInput) phoneInput.value = myPhone();
+  if (refresh) refresh.onclick = () => {
+    const p = normalizePhone(phoneInput && phoneInput.value || myPhone());
+    if (p) localStorage.setItem("mk_phone", p);
+    loadInbox();
   };
-  document.getElementById("sbClose").onclick = () => {
+  const close = () => {
     modal.style.display = "none";
     if (pollTimer) clearInterval(pollTimer);
+    pollTimer = null;
+    currentChat = null;
   };
-  document.getElementById("sbRefresh").onclick = () => {
-    const p = document.getElementById("sbPhone").value.trim();
-    if (p) localStorage.setItem("mk_phone", p);
-    loadOnline();
-  };
-  document.getElementById("sbNewReq").onclick = async () => {
-    const p = document.getElementById("sbPhone").value.trim() || myPhone();
-    localStorage.setItem("mk_phone", p);
-    const deal = prompt("نوع معامله (خرید / اجاره / فروش):", "خرید");
-    if (!deal) return;
-    const kind = prompt("نوع ملک:", "آپارتمان") || "";
-    const city = prompt("شهر:", "ساری") || "";
-    const b = prompt("بودجه (تومان):", "5,000,000,000") || "0";
-    const budget = parseInt(toEnDigits(b).replace(/[^0-9]/g, ""), 10) || 0;
-    const notes = prompt("توضیحات:", "") || "";
-    try {
-      await sb("requests", "POST", { deal, kind, city, budget, notes, user_phone: p });
-      alert("درخواست آنلاین ثبت شد ✅");
-      loadOnline();
-    } catch (e) {
-      alert("خطا: " + e.message);
-    }
-  };
-
-  async function loadOnline() {
-    const list = document.getElementById("sbList");
-    const threads = document.getElementById("sbThreads");
-    list.innerHTML = "در حال دریافت از سرور...";
-    if (threads) threads.innerHTML = "";
-    try {
-      const reqs = await sb("requests?select=*&order=created_at.desc");
-      if (!reqs.length) {
-        list.innerHTML = "<p>هنوز درخواستی در سرور ثبت نشده است.</p>";
-      } else {
-        list.innerHTML = reqs.map(r => {
-          const rental = String(r.deal || "").includes("رهن");
-          return `
-          <div style="border:1px solid #ddd;border-radius:12px;padding:12px;margin-bottom:10px">
-            <b>${r.kind || ""} • ${r.deal || ""}</b>
-            <div style="font-size:13px;color:#555;margin:4px 0">شهر: ${r.city || "-"} | بودجه: ${r.budget ? Number(r.budget).toLocaleString("en-US") : "-"} تومان</div>
-            <div style="font-size:13px;color:#555">کاربر: ${r.user_phone || "-"}</div>
-            <div style="display:flex;gap:6px;margin-top:8px">
-              ${rental ? "" : `<button onclick="window.__sbOffer(${r.id})" style="flex:1;padding:8px;background:#18a66a;color:#fff;border:0;border-radius:8px">ارسال پیشنهاد</button>`}
-              <button onclick="window.__sbOpenChat(${r.id},'${r.user_phone || ""}')" style="flex:1;padding:8px;background:#142b45;color:#fff;border:0;border-radius:8px">چت مستقیم</button>
-            </div>
-          </div>`;
-        }).join("");
-      }
-      const p = document.getElementById("sbPhone").value.trim() || myPhone();
-      if (p && threads) {
-        const encoded = encodeURIComponent(p);
-        const msgs = await sb(`messages?select=*&or=(buyer_phone.eq.${encoded},seller_phone.eq.${encoded})&order=created_at.desc`);
-        const seen = {};
-        msgs.forEach(m => {
-          const other = String(m.seller_phone) === String(p) ? m.buyer_phone : m.seller_phone;
-          const key = String(m.request_id) + "|" + String(other || "");
-          if (other && !seen[key]) seen[key] = { requestId: m.request_id, other: other };
-        });
-        const rows = Object.keys(seen).map(k => seen[k]);
-        threads.innerHTML = rows.length
-          ? '<div style="font-weight:bold;color:#142b45;margin-bottom:8px">گفت‌وگوهای شما</div>' + rows.map(x => `<button onclick="window.__sbOpenChat(${Number(x.requestId)},'${String(x.other).replace(/'/g,"")}')" style="display:block;width:100%;text-align:right;padding:10px;margin-bottom:6px;border:1px solid #dce5ea;border-radius:9px;background:#f8fafb;font-family:inherit">آگهی #${x.requestId} · ${x.other}</button>`).join("")
-          : '<div style="font-size:12px;color:#777">هنوز گفت‌وگوی مستقیمی ندارید.</div>';
-      }
-    } catch (e) {
-      list.innerHTML = "خطا در اتصال به سرور: " + e.message;
-    }
+  document.getElementById("sbClose").onclick = close;
+  document.getElementById("sbSend").onclick = sendMessage;
+  const originalShowPage = window.showPage;
+  if (typeof originalShowPage === "function" && !window.__amlakanInboxPageHook) {
+    window.__amlakanInboxPageHook = true;
+    window.showPage = function(page) {
+      const result = originalShowPage.apply(this, arguments);
+      if (page === "seller") setTimeout(loadInbox, 80);
+      return result;
+    };
   }
-
-  window.__sbOffer = async (requestId) => {
-    const priceStr = prompt("قیمت پیشنهادی (تومان):", "500,000,000");
-    if (!priceStr) return;
-    const price = parseInt(toEnDigits(priceStr).replace(/[^0-9]/g, ""), 10) || 0;
-    const note = prompt("توضیح کوتاه (اختیاری):", "") || "";
-    const seller = document.getElementById("sbPhone").value.trim() || myPhone();
-    localStorage.setItem("mk_phone", seller);
-    try {
-      await sb("offers", "POST", { request_id: requestId, price, note, seller_phone: seller });
-      alert("پیشنهاد شما ثبت شد ✅");
-    } catch (e) {
-      alert("خطا: " + e.message);
-    }
-  };
-
-  window.__sbOpenChat = async (requestId, otherPhone) => {
-    const me = document.getElementById("sbPhone").value.trim() || myPhone();
-    if (!me) {
-      alert("ابتدا شماره موبایل خود را در بخش پیام‌ها وارد کنید.");
-      return;
-    }
-    localStorage.setItem("mk_phone", me);
-    currentChat = { requestId, otherPhone, myPhone: me };
-    document.getElementById("sbChat").style.display = "block";
-    document.getElementById("sbChatTitle").textContent = "گفت‌وگوی مستقیم با " + otherPhone;
-    await loadMessages();
-    if (pollTimer) clearInterval(pollTimer);
-    pollTimer = setInterval(loadMessages, 3000);
-  };
-
-  window.__amlakanOpenDirectChat = async (requestId, ownerPhone) => {
-    modal.style.display = "block";
-    let me = myPhone();
-    if (!me) {
-      me = prompt("شماره موبایل خود را برای شروع گفت‌وگو وارد کنید:") || "";
-      me = me.replace(/[^0-9]/g, "");
-      if (me) localStorage.setItem("mk_phone", me);
-    }
-    document.getElementById("sbPhone").value = me;
-    if (!me) return;
-    if (String(me) === String(ownerPhone)) {
-      alert("این آگهی متعلق به شماست. پیام‌های دریافتی را در بخش گفت‌وگوهای شما ببینید.");
-      await loadOnline();
-      return;
-    }
-    await loadOnline();
-    await window.__sbOpenChat(Number(requestId), String(ownerPhone));
-  };
-
-  document.getElementById("sbChatBack").onclick = () => {
-    document.getElementById("sbChat").style.display = "none";
-    if (pollTimer) clearInterval(pollTimer);
-  };
-
-  async function loadMessages() {
-    if (!currentChat) return;
-    const box = document.getElementById("sbMsgs");
-    try {
-      const me = encodeURIComponent(currentChat.myPhone);
-      const msgs = await sb(`messages?select=*&request_id=eq.${currentChat.requestId}&or=(buyer_phone.eq.${me},seller_phone.eq.${me})&order=created_at.asc`);
-      box.innerHTML = msgs.map(m => {
-        const mine = String(m.seller_phone) === String(currentChat.myPhone);
-        return `
-        <div style="margin-bottom:8px;padding:8px;border-radius:8px;background:${mine ? '#dff5e8' : '#fff'};border:1px solid #ddd">
-          <div style="font-size:11px;color:#666">${mine ? "شما" : m.seller_phone} ←</div>
-          <div>${m.body || ""}</div>
-        </div>`;
-      }).join("");
-      box.scrollTop = box.scrollHeight;
-    } catch (e) {
-      box.innerHTML = "خطا در دریافت پیام‌ها";
-    }
-  }
-
-  document.getElementById("sbSend").onclick = async () => {
-    if (!currentChat) return;
-    const inp = document.getElementById("sbMsgInput");
-    const body = inp.value.trim();
-    if (!body) return;
-    inp.value = "";
-    try {
-      await sb("messages", "POST", {
-        request_id: currentChat.requestId,
-        buyer_phone: currentChat.otherPhone,
-        seller_phone: currentChat.myPhone,
-        body
-      });
-      await loadMessages();
-      await loadOnline();
-    } catch (e) {
-      alert("خطا در ارسال پیام: " + e.message);
-    }
-  };
+  window.__amlakanRefreshInbox = loadInbox;
+  loadInbox();
 }
 
-window.addEventListener("load", () => {
-  initPriceFormatting();
-  initOnline();
-});
+async function loadInbox() {
+  if (inboxLoading) return;
+  const host = document.getElementById("sellerList");
+  if (!host) return;
+  const phoneInput = document.getElementById("inboxPhone");
+  const phone = normalizePhone(phoneInput && phoneInput.value || myPhone());
+  if (!phone) {
+    host.innerHTML = '<div class="empty">برای مشاهده پیام‌ها، ابتدا شماره موبایل خود را وارد کنید.</div>';
+    return;
+  }
+  localStorage.setItem("mk_phone", phone);
+  inboxLoading = true;
+  host.innerHTML = '<div class="empty">در حال دریافت گفت‌وگوهای شما...</div>';
+  try {
+    const p = encodeURIComponent(phone);
+    const msgs = await sb(`messages?select=request_id,buyer_phone,seller_phone,body,created_at&or=(buyer_phone.eq.${p},seller_phone.eq.${p})&order=created_at.desc`);
+    const seen = {};
+    (msgs || []).forEach(m => {
+      const buyer = normalizePhone(m.buyer_phone), seller = normalizePhone(m.seller_phone);
+      const other = seller === phone ? buyer : seller;
+      if (!other) return;
+      const key = String(m.request_id) + "|" + other;
+      if (!seen[key]) seen[key] = { key, requestId: Number(m.request_id), other, body: m.body || "", createdAt: m.created_at || "" };
+    });
+    const hidden = getHiddenChats(phone);
+    const rows = Object.values(seen).filter(x => !hidden.includes(x.key));
+    host.innerHTML = rows.length ? rows.map(x => `
+      <div class="card" style="display:flex;align-items:center;gap:8px">
+        <button type="button" onclick="window.__sbOpenChat(${x.requestId},'${x.other}')" style="flex:1;min-width:0;text-align:right;border:0;background:transparent;padding:4px;font:inherit;color:#142b45">
+          <b style="display:block">گفت‌وگو با ${escapeHtml(x.other)}</b>
+          <span class="meta" style="display:block">آخرین پیام: ${escapeHtml(x.body.slice(0,90) || "پیام")}</span>
+        </button>
+        <button type="button" aria-label="حذف گفتگو" onclick="window.__amlakanDeleteChat('${escapeHtml(x.key)}')" style="border:0;border-radius:9px;background:#fff0f0;color:#b94b4b;padding:10px 9px;font:inherit;font-size:12px;white-space:nowrap">حذف گفتگو</button>
+      </div>`).join("") : '<div class="empty">هنوز گفت‌وگویی ندارید.</div>';
+  } catch (e) {
+    host.innerHTML = '<div class="empty">دریافت پیام‌ها ممکن نشد. اتصال اینترنت و شماره موبایل را بررسی کنید.</div>';
+  } finally { inboxLoading = false; }
+}
+
+window.__amlakanDeleteChat = function(key) {
+  const phone = myPhone();
+  if (!phone || !key) return;
+  if (!confirm("این گفتگو فقط از فهرست پیام‌های شما حذف شود؟ پیام‌های طرف مقابل و سوابق سرور پاک نمی‌شوند.")) return;
+  const hidden = getHiddenChats(phone);
+  if (!hidden.includes(key)) hidden.push(key);
+  localStorage.setItem(hiddenChatKey(phone), JSON.stringify(hidden));
+  loadInbox();
+};
+
+window.__sbOpenChat = async function(requestId, otherPhone) {
+  const me = myPhone();
+  const other = normalizePhone(otherPhone);
+  if (!me || !other) { alert("شماره موبایل معتبر برای شروع گفتگو لازم است."); return; }
+  currentChat = { requestId: Number(requestId), otherPhone: other, myPhone: me };
+  const modal = document.getElementById("amlakanChatModal");
+  modal.style.display = "block";
+  document.getElementById("sbChatTitle").textContent = "گفت‌وگو با " + other;
+  document.getElementById("sbMsgs").innerHTML = '<div class="empty">در حال دریافت پیام‌ها...</div>';
+  await loadMessages();
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(loadMessages, 4000);
+};
+
+window.__amlakanOpenDirectChat = async function(requestId, ownerPhone) {
+  let me = myPhone();
+  if (!me) {
+    me = normalizePhone(prompt("شماره موبایل خود را برای شروع گفت‌وگو وارد کنید:") || "");
+    if (me) localStorage.setItem("mk_phone", me);
+  }
+  if (!me) return;
+  const phoneInput = document.getElementById("inboxPhone");
+  if (phoneInput) phoneInput.value = me;
+  if (me === normalizePhone(ownerPhone)) {
+    showPage("seller");
+    await loadInbox();
+    alert("این آگهی متعلق به شماست. گفت‌وگوهای دریافتی را در بخش پیام‌ها ببینید.");
+    return;
+  }
+  await window.__sbOpenChat(Number(requestId), ownerPhone);
+};
+
+async function loadMessages() {
+  if (!currentChat) return;
+  const box = document.getElementById("sbMsgs");
+  try {
+    const me = encodeURIComponent(currentChat.myPhone);
+    const msgs = await sb(`messages?select=*&request_id=eq.${currentChat.requestId}&or=(buyer_phone.eq.${me},seller_phone.eq.${me})&order=created_at.asc`);
+    box.innerHTML = (msgs || []).map(m => {
+      const mine = normalizePhone(m.seller_phone) === currentChat.myPhone;
+      return `<div style="margin-bottom:8px;padding:9px;border-radius:9px;background:${mine ? "#dff5e8" : "#fff"};border:1px solid #ddd">
+        <div style="font-size:11px;color:#666;margin-bottom:4px">${mine ? "شما" : escapeHtml(m.seller_phone)}</div>
+        <div style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHtml(m.body || "")}</div>
+      </div>`;
+    }).join("") || '<div class="empty">هنوز پیامی در این گفتگو نیست.</div>';
+    box.scrollTop = box.scrollHeight;
+  } catch (e) { box.innerHTML = '<div class="empty">خطا در دریافت پیام‌ها.</div>'; }
+}
+async function sendMessage() {
+  if (!currentChat) return;
+  const input = document.getElementById("sbMsgInput");
+  const body = input.value.trim();
+  if (!body) return;
+  input.value = "";
+  try {
+    await sb("messages", "POST", { request_id: currentChat.requestId, buyer_phone: currentChat.otherPhone, seller_phone: currentChat.myPhone, body });
+    const hidden = getHiddenChats(currentChat.myPhone);
+    const key = String(currentChat.requestId) + "|" + currentChat.otherPhone;
+    if (hidden.includes(key)) {
+      localStorage.setItem(hiddenChatKey(currentChat.myPhone), JSON.stringify(hidden.filter(x => x !== key)));
+    }
+    await loadMessages();
+    await loadInbox();
+  } catch (e) { alert("ارسال پیام انجام نشد: " + e.message); }
+}
+window.addEventListener("load", () => { initPriceFormatting(); initOnline(); });
