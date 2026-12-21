@@ -42,7 +42,7 @@
   function getPhone() {
     var el = document.getElementById("sbPhone");
     var p = el ? el.value.trim() : "";
-    if (!p) p = localStorage.getItem("mk_phone") || "09361963013";
+    if (!p) p = localStorage.getItem("mk_phone") || "";
     localStorage.setItem("mk_phone", p);
     return p;
   }
@@ -139,6 +139,7 @@
     var old = document.getElementById("offerPhotoOverlay");
     if (old) old.remove();
     var seller = getPhone();
+    if (!/^09[0-9]{9}$/.test(seller)) { alert("برای ارسال پیشنهاد، ابتدا با شماره موبایل معتبر وارد حساب املاکان شوید."); return; }
 
     var ov = document.createElement("div");
     ov.id = "offerPhotoOverlay";
