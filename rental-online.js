@@ -70,12 +70,104 @@
     if (typeof persist === "function") persist();
   }
 
+  function normalizePhone(value) {
+    return String(value || "")
+      .replace(/[۰-۹]/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹".indexOf(d); })
+      .replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); })
+      .replace(/[^0-9]/g, "");
+  }
+
+  async function migrateLegacyRentals() {
+    if (typeof requests === "undefined" || !Array.isArray(requests)) return;
+    var legacy = requests.filter(function (r) {
+      return isRental(r) && !r.sample && !r.server_id && !r._onlineRental;
+    });
+    if (!legacy.length) return;
+
+    var account = null;
+    try { account = JSON.parse(localStorage.getItem("mk_user") || "null"); } catch (e) {}
+    var currentPhone = normalizePhone(account && account.phone ? account.phone : localStorage.getItem("mk_phone"));
+    if (!/^09[0-9]{9}$/.test(currentPhone)) {
+      currentPhone = normalizePhone(prompt("برای انتشار آگهی‌های قدیمی رهن و اجاره، شماره موبایل مالک این آگهی‌ها را وارد کنید:"));
+    }
+    if (!/^09[0-9]{9}$/.test(currentPhone)) {
+      if (typeof toast === "function") toast("برای همگام‌سازی آگهی‌های قدیمی، شماره موبایل معتبر لازم است.");
+      return;
+    }
+
+    var needsOwner = legacy.some(function (r) { return !normalizePhone(r.user_phone); });
+    if (!window.__amlakanLegacyRentalConsent) {
+      var message = "تعداد " + legacy.length + " آگهی قدیمی رهن و اجاره پیدا شد. آن‌ها روی سرور منتشر شوند؟" +
+        (needsOwner ? "\\nآگهی‌هایی که شماره مالک ندارند به شماره " + currentPhone + " نسبت داده می‌شوند." : "");
+      if (!window.confirm(message)) return;
+      window.__amlakanLegacyRentalConsent = true;
+    }
+
+    var migrated = 0;
+    for (var i = 0; i < legacy.length; i++) {
+      var r = legacy[i];
+      var ownerPhone = normalizePhone(r.user_phone) || currentPhone;
+      if (!/^09[0-9]{9}$/.test(ownerPhone)) continue;
+      try {
+        var existingRows = await api("requests?select=id,notes,user_phone&deal=eq." +
+          encodeURIComponent("رهن و اجاره") + "&user_phone=eq." + encodeURIComponent(ownerPhone));
+        var localMarker = String(r.id);
+        var already = (existingRows || []).find(function (row) {
+          try {
+            var notes = JSON.parse(row.notes || "{}");
+            return String(notes.__amlakan_local_id || "") === localMarker;
+          } catch (e) { return false; }
+        });
+        var serverRow = already;
+        if (!serverRow) {
+          var payload = {
+            __amlakan_rental_v1: true,
+            __amlakan_local_id: localMarker,
+            area: r.area || "",
+            size: r.size || "",
+            rentalRole: r.rentalRole || "",
+            maxDeposit: r.maxDeposit || "",
+            maxRent: r.maxRent || "",
+            details: r.details || "",
+            photo_url: r.photo_url || ""
+          };
+          var created = await api("requests", "POST", {
+            deal: "رهن و اجاره",
+            kind: r.kind || "ملک",
+            city: r.city || "",
+            budget: 0,
+            notes: JSON.stringify(payload),
+            user_phone: ownerPhone
+          });
+          serverRow = created && created[0];
+        }
+        if (!serverRow || !serverRow.id) throw new Error("شناسه آگهی از سرور دریافت نشد.");
+        r.server_id = Number(serverRow.id);
+        r.id = -Number(serverRow.id);
+        r.user_phone = ownerPhone;
+        r._onlineRental = true;
+        migrated++;
+      } catch (e) {
+        console.error("Amlakan legacy rental migration failed:", r.id, e);
+      }
+    }
+    if (migrated) {
+      if (typeof persist === "function") persist();
+      if (typeof toast === "function") toast(migrated + " آگهی قدیمی رهن و اجاره با موفقیت منتشر شد.");
+    }
+  }
+
   async function loadRentals() {
     if (loading) return;
     loading = true;
     try {
       var rows = await api("requests?select=*&deal=eq." + encodeURIComponent("رهن و اجاره") + "&order=created_at.desc");
       remoteRentals = (rows || []).map(decodeRow);
+      await migrateLegacyRentals();
+      if (requests && requests.some(function (r) { return isRental(r) && r.server_id; })) {
+        rows = await api("requests?select=*&deal=eq." + encodeURIComponent("رهن و اجاره") + "&order=created_at.desc");
+        remoteRentals = (rows || []).map(decodeRow);
+      }
       mergeRentals();
       if (typeof render === "function") render();
     } catch (e) {
