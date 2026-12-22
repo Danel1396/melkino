@@ -8,7 +8,7 @@
 
   function imageMarkup(r) {
     var url = String(r.photo_url || "");
-    if (/^(https?:\\/\\/|data:image\\/)/i.test(url)) {
+    if (/^(https?:\/\/|data:image\/)/i.test(url)) {
       return '<img src="' + safe(url) + '" alt="تصویر ملک" loading="lazy">';
     }
     return '<div class="mk-side-photo-empty"><span>⌂</span><small>بدون تصویر</small></div>';
