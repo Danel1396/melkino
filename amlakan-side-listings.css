@@ -1,0 +1,105 @@
+/* Amlakan: horizontal property cards for sale and rental listings only */
+.mk-side-listing {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: stretch !important;
+  gap: 12px !important;
+  min-height: 154px;
+  padding: 10px !important;
+  direction: rtl;
+  overflow: hidden;
+}
+.mk-side-info {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: right;
+  gap: 5px;
+}
+.mk-side-heading {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+.mk-side-heading b {
+  min-width: 0;
+  color: #30223d;
+  font-size: 14px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.mk-side-heading .tag {
+  flex: 0 0 auto;
+  font-size: 10px !important;
+  padding: 4px 7px;
+}
+.mk-side-location,
+.mk-side-size,
+.mk-side-details {
+  color: #81778b;
+  font-size: 11px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.mk-side-money {
+  color: #6f45a0;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+.mk-side-status {
+  color: #8b67b6;
+  font-size: 10px !important;
+  font-weight: 700;
+  margin-top: auto;
+  padding-top: 3px;
+}
+.mk-side-photo {
+  flex: 0 0 39%;
+  width: 39%;
+  min-height: 132px;
+  align-self: stretch;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #f0edf4;
+}
+.mk-side-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 132px;
+  max-height: 190px;
+  object-fit: cover;
+}
+.mk-side-photo-empty {
+  width: 100%;
+  height: 100%;
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #a99bb8;
+}
+.mk-side-photo-empty span { font-size: 36px; }
+.mk-side-photo-empty small { font-size: 10px; }
+.mk-side-chat {
+  width: 100%;
+  margin-top: 5px !important;
+  padding: 9px 8px !important;
+  font-size: 11px !important;
+}
+@media (max-width: 380px) {
+  .mk-side-listing { gap: 8px !important; min-height: 138px; padding: 8px !important; }
+  .mk-side-photo { flex-basis: 37%; width: 37%; min-height: 120px; }
+  .mk-side-photo img { min-height: 120px; }
+  .mk-side-heading b { font-size: 12px; }
+  .mk-side-money { font-size: 12px; }
+  .mk-side-location, .mk-side-size, .mk-side-details { font-size: 10px; }
+}

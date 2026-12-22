@@ -1,0 +1,74 @@
+(function () {
+  "use strict";
+
+  function isTargetListing(r) {
+    return r && (String(r.deal || "").trim() === "فروش" ||
+      String(r.deal || "").trim() === "رهن و اجاره");
+  }
+
+  function imageMarkup(r) {
+    var url = String(r.photo_url || "");
+    if (/^(https?:\/\/|data:image\/)/i.test(url)) {
+      return '<img src="' + safe(url) + '" alt="تصویر ملک" loading="lazy">';
+    }
+    return '<div class="mk-side-photo-empty"><span>⌂</span><small>بدون تصویر</small></div>';
+  }
+
+  function propertyCard(r, seller) {
+    var id = Number(r.id);
+    var rental = String(r.deal || "").trim() === "رهن و اجاره";
+    var title = safe(r.kind || "ملک") + (rental ? " · رهن و اجاره" : " · فروش");
+    var location = [r.city, r.area].filter(Boolean).map(safe).join("، ") || "محدوده مشخص نشده";
+    var size = safe(r.size || "تعیین نشده");
+    var money = safe(requestMoneyText(r));
+    var details = safe(r.details || "");
+    var tag = r.sample ? "نمونه" : (rental ? "آگهی آنلاین" : "آگهی فروش");
+    var chat = rental && r.server_id
+      ? '<button class="primary mk-side-chat" onclick="event.stopPropagation();window.__amlakanOpenDirectChat(' +
+        Number(r.server_id) + ',\'' + safe(r.user_phone || "") + '\')">چت مستقیم با صاحب آگهی</button>'
+      : "";
+    var offer = !rental && seller
+      ? '<button class="primary mk-side-chat" onclick="event.stopPropagation();offerFor(' + id + ')">ارسال پیشنهاد</button>'
+      : "";
+    var status = rental && !r.server_id
+      ? '<div class="small mk-side-status">در حال اتصال آگهی به سرور</div>'
+      : '<div class="small mk-side-status">مشاهده جزئیات آگهی ←</div>';
+
+    return '<article class="card mk-side-listing" role="button" tabindex="0" ' +
+      'onclick="openRequestDetail(' + id + ')" ' +
+      'onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openRequestDetail(' + id + ')}">' +
+      '<div class="mk-side-info">' +
+        '<div class="mk-side-heading"><b>' + title + '</b><span class="tag">' + tag + '</span></div>' +
+        '<div class="mk-side-location">⌖ ' + location + '</div>' +
+        '<div class="mk-side-size">متراژ: ' + size + ' متر</div>' +
+        '<div class="mk-side-money">' + money + '</div>' +
+        (details ? '<div class="mk-side-details">' + details + '</div>' : '') +
+        status + chat + offer +
+      '</div>' +
+      '<div class="mk-side-photo">' + imageMarkup(r) + '</div>' +
+      '</article>';
+  }
+
+  function install() {
+    if (window.__amlakanSideListingLayoutInstalled || typeof window.card !== "function") return false;
+    var originalCard = window.card;
+    window.card = function (r, seller) {
+      if (isTargetListing(r)) return propertyCard(r, seller);
+      return originalCard.apply(this, arguments);
+    };
+    window.__amlakanSideListingLayoutInstalled = true;
+    if (typeof window.render === "function") window.render();
+    if (typeof window.__amlakanRefreshCategory === "function") window.__amlakanRefreshCategory();
+    return true;
+  }
+
+  window.addEventListener("load", function () {
+    var attempts = 0;
+    var timer = setInterval(function () {
+      attempts++;
+      /* rental-online.js wraps the base card after its delayed initialization. */
+      if (window.__amlakanRentalCardHooked && install()) clearInterval(timer);
+      else if (attempts >= 30) clearInterval(timer);
+    }, 150);
+  });
+})();
