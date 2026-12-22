@@ -66,7 +66,9 @@
     var attempts = 0;
     var timer = setInterval(function () {
       attempts++;
-      if (install() || attempts >= 30) clearInterval(timer);
+      /* rental-online.js wraps the base card after its delayed initialization. */
+      if (window.__amlakanRentalCardHooked && install()) clearInterval(timer);
+      else if (attempts >= 30) clearInterval(timer);
     }, 150);
   });
 })();
