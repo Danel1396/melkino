@@ -3,6 +3,7 @@
   var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtvY2dsemt1cXFxbnlwamdrYnBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMzQzNzIsImV4cCI6MjExMjkxMDM3Mn0.UeGOq4VMxbnkQ-AMh5McUvWGp0CIWSwU1_ceHrefkVs";
   var remoteRentals = [];
   var loading = false;
+  var lastRentalSignature = null;
 
   function api(path, method, body) {
     return fetch(SB_URL + "/rest/v1/" + path, {
@@ -165,13 +166,14 @@
     try {
       var rows = await api("requests?select=*&deal=eq." + encodeURIComponent("رهن و اجاره") + "&order=created_at.desc");
       remoteRentals = (rows || []).map(decodeRow);
-      // Legacy local rentals are intentionally not auto-published after the full reset.
-      if (requests && requests.some(function (r) { return isRental(r) && r.server_id; })) {
-        rows = await api("requests?select=*&deal=eq." + encodeURIComponent("رهن و اجاره") + "&order=created_at.desc");
-        remoteRentals = (rows || []).map(decodeRow);
+      // Skip identical server snapshots: rebuilding every card on each 15-second poll
+      // removes and recreates the timestamp chip, which looks like a page refresh.
+      var rentalSignature = JSON.stringify(remoteRentals);
+      if (rentalSignature !== lastRentalSignature) {
+        lastRentalSignature = rentalSignature;
+        mergeRentals();
+        if (typeof render === "function") render();
       }
-      mergeRentals();
-      if (typeof render === "function") render();
     } catch (e) {
       console.error("Amlakan rental loading failed:", e);
       if (typeof toast === "function") toast("دریافت آگهی‌های آنلاین رهن و اجاره ممکن نشد.");
