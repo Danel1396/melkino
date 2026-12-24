@@ -93,14 +93,8 @@ function chooseRole(el){document.querySelectorAll('.role-choice').forEach(b=>b.c
 
 <script>
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  let amlakanRefreshing = false;
-  const hadAmlakanController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("controllerchange", function () {
-    if (hadAmlakanController && !amlakanRefreshing) {
-      amlakanRefreshing = true;
-      location.reload();
-    }
-  });
+  // Do not reload the app when a new service worker takes control.
+  // A forced reload destroys the active chat and the current screen state.
   window.addEventListener("load", async function () {
     try {
       const registration = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
