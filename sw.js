@@ -25,14 +25,7 @@ const ASSETS = [
   "./buyer-offers.js",
   "./amlakan-side-listings.js",
   "./notifications.js",
-  "./buyer-offers.js",
-  "./amlakan-side-listings.css",
-  "./price.js",
-  "./city.js",
-  "./offer-photo.js",
-  "./back-fix.js",
-  "./request-tabs.js",
-  "./favorites.js",
+  "./ad-time.js",
   "./icons/amlakan-logo.webp",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
@@ -69,7 +62,6 @@ self.addEventListener("fetch", (e) => {
   );
 });
 
-
 self.addEventListener("push", (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) {
@@ -83,6 +75,7 @@ self.addEventListener("push", (event) => {
     tag: data.tag || "amlakan-new-message"
   }));
 });
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = new URL((event.notification.data && event.notification.data.url) || "./index.html", self.location.origin).href;
