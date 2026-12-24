@@ -62,6 +62,8 @@ let inboxLoading = false;
 let inboxLoadSeq = 0;
 let messageNotifyTimer = null;
 let messageNotifyStarted = false;
+let messageNotifyChecking = false;
+let lastInAppMessageAlert = 0;
 function messageSeenKey(phone) { return "amlakan_messages_seen_" + normalizePhone(phone); }
 function messageNotifiedKey(phone) { return "amlakan_messages_notified_" + normalizePhone(phone); }
 function updateMessageBadge(count) {
@@ -90,15 +92,35 @@ window.__amlakanEnableNotifications = async function() {
     } else toast("اجازه اعلان داده نشد؛ از تنظیمات مرورگر فعالش کنید.");
   } catch (e) { toast("فعال‌سازی اعلان ممکن نشد."); }
 };
+function showInAppMessageAlert(message) {
+  let alertBox = document.getElementById("amlakanLiveMessageAlert");
+  if (!alertBox) {
+    alertBox = document.createElement("button");
+    alertBox.id = "amlakanLiveMessageAlert";
+    alertBox.type = "button";
+    alertBox.style.cssText = "position:fixed;top:12px;left:12px;right:12px;z-index:2147483647;border:0;border-radius:14px;padding:13px 16px;background:#142b45;color:#fff;text-align:right;font:14px Tahoma,Arial,sans-serif;box-shadow:0 5px 22px #0004;direction:rtl";
+    alertBox.onclick = function() {
+      alertBox.style.display = "none";
+      if (typeof showPage === "function") showPage("seller");
+    };
+    document.body.appendChild(alertBox);
+  }
+  alertBox.textContent = "🔔 پیام جدید دریافت کردی: " + String(message || "برای مشاهده وارد بخش پیام‌ها شو").slice(0,100) + "  · مشاهده پیام‌ها";
+  alertBox.style.display = "block";
+  clearTimeout(lastInAppMessageAlert);
+  lastInAppMessageAlert = setTimeout(() => { alertBox.style.display = "none"; }, 6500);
+}
 async function checkMessageNotifications(initial) {
+  if (messageNotifyChecking) return;
+  messageNotifyChecking = true;
   const phone = myPhone();
-  if (!/^09[0-9]{9}$/.test(phone)) return;
+  if (!/^09[0-9]{9}$/.test(phone)) { messageNotifyChecking = false; return; }
   try {
     const p = encodeURIComponent(phone);
     const rows = await sb(`messages?select=request_id,buyer_phone,seller_phone,body,created_at&or=(buyer_phone.eq.${p},seller_phone.eq.${p})&order=created_at.desc`);
     const incoming = (rows || []).filter(m =>
       normalizePhone(m.seller_phone) !== phone &&
-      (normalizePhone(m.buyer_phone) === phone || normalizePhone(m.seller_phone) === phone)
+      normalizePhone(m.buyer_phone) === phone
     );
     const seenAt = localStorage.getItem(messageSeenKey(phone));
     const notifiedAt = localStorage.getItem(messageNotifiedKey(phone));
@@ -115,22 +137,30 @@ async function checkMessageNotifications(initial) {
     updateMessageBadge(unread.length);
     const notifiedMs = Date.parse(notifiedAt || "") || 0;
     const fresh = initial ? [] : incoming.filter(m => (Date.parse(m.created_at || "") || 0) > notifiedMs);
-    if (fresh.length && "Notification" in window && Notification.permission === "granted") {
+    if (fresh.length) {
       const latest = fresh[0];
-      const options = { body: "یک پیام جدید دریافت کردید.", icon: "./icons/amlakan-logo.webp", tag: "amlakan-message-" + latest.request_id };
-      if ("serviceWorker" in navigator) {
-        const reg = await navigator.serviceWorker.ready;
-        await reg.showNotification("پیام جدید در املاکان", options);
-      } else new Notification("پیام جدید در املاکان", options);
+      if (document.visibilityState === "visible") {
+        showInAppMessageAlert(latest.body || "یک پیام جدید دریافت کردی.");
+        const sellerPage = document.getElementById("seller");
+        if (sellerPage && !sellerPage.classList.contains("hidden")) loadInbox();
+      }
+      if ("Notification" in window && Notification.permission === "granted") {
+        const options = { body: String(latest.body || "یک پیام جدید دریافت کردید.").slice(0,120), icon: "./icons/amlakan-logo.webp", tag: "amlakan-message-" + latest.request_id + "-" + latest.created_at };
+        if ("serviceWorker" in navigator) {
+          const reg = await navigator.serviceWorker.ready;
+          await reg.showNotification("پیام جدید در املاکان", options);
+        } else new Notification("پیام جدید در املاکان", options);
+      }
     }
-    if (newest) localStorage.setItem(messageNotifiedKey(phone), new Date(newest).toISOString());
+    if (newest) localStorage.setItem(messageNotifiedKey(phone), new Date(Math.max(newest, notifiedMs)).toISOString());
   } catch (e) { console.warn("Amlakan message notification check failed:", e); }
+  finally { messageNotifyChecking = false; }
 }
 function startMessageNotifications() {
   if (messageNotifyStarted) return;
   messageNotifyStarted = true;
   checkMessageNotifications(true);
-  messageNotifyTimer = setInterval(() => checkMessageNotifications(false), 15000);
+  messageNotifyTimer = setInterval(() => checkMessageNotifications(false), 3000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") checkMessageNotifications(false);
   });
