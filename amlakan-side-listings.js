@@ -21,7 +21,7 @@
     var location = [r.city, r.area].filter(Boolean).map(safe).join("، ") || "محدوده مشخص نشده";
     var size = safe(r.size || "تعیین نشده");
     var money = safe(requestMoneyText(r));
-    var details = safe(r.details || "");
+    var details = (window.propertyInfoText && window.propertyInfoText(r) ? "<b>مشخصات ملک:</b> " + safe(window.propertyInfoText(r)) + "<br>" : "") + (r.details ? "<b>توضیحات:</b> " + safe(r.details) : "");
     var tag = r.sample ? "نمونه" : (rental ? "آگهی آنلاین" : "آگهی فروش");
     var chat = rental && r.server_id
       ? '<button class="primary mk-side-chat" onclick="event.stopPropagation();window.__amlakanOpenDirectChat(' +
