@@ -157,7 +157,7 @@
     ov.innerHTML = `
       <div style="width:100%;max-width:460px;background:#fff;border-radius:16px;padding:16px;margin-top:20px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-          <h3 style="margin:0;color:#142b45">ثبت پیشنهاد فروشنده</h3>
+          <h3 style="margin:0;color:#142b45">معرفی ملک به خریدار</h3>
           <button id="ofClose" style="border:0;background:#eee;padding:6px 10px;border-radius:8px;cursor:pointer">بستن ✕</button>
         </div>
 
@@ -175,7 +175,7 @@
         <input id="ofPhoto" type="file" accept="image/*" style="width:100%;padding:8px;border:1px dashed #18a66a;border-radius:8px;margin-bottom:12px;font-family:inherit">
         <div id="ofPreview" style="margin-bottom:12px"></div>
 
-        <button id="ofSubmit" style="width:100%;padding:12px;border:0;border-radius:10px;background:#18a66a;color:#fff;font-family:inherit;font-size:15px;font-weight:bold;cursor:pointer">ثبت پیشنهاد</button>
+        <button id="ofSubmit" style="width:100%;padding:12px;border:0;border-radius:10px;background:#18a66a;color:#fff;font-family:inherit;font-size:15px;font-weight:bold;cursor:pointer">ارسال معرفی ملک</button>
 
         <div style="margin-top:16px;border-top:1px solid #eee;padding-top:12px">
           <div style="font-weight:bold;color:#142b45;margin-bottom:8px">پیشنهادهای ثبت‌شده این درخواست</div>
@@ -264,7 +264,7 @@
         photoEl.value = "";
         previewEl.innerHTML = "";
         btn.disabled = false;
-        btn.textContent = "ثبت پیشنهاد";
+        btn.textContent = "ارسال معرفی ملک";
       } catch (e) {
         alert("خطا در ثبت پیشنهاد: " + e.message);
         btn.disabled = false;
