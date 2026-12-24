@@ -16,9 +16,8 @@
             r.clone().json().then(function (data) {
               if (Array.isArray(data)) {
                 data.forEach(function (item) {
-                  if (item && item.created_at) {
-                    if (item.id) requestTimestamps[String(item.id)] = item.created_at;
-                    if (item.server_id) requestTimestamps[String(item.server_id)] = item.created_at;
+                  if (item && item.created_at && item.id) {
+                    requestTimestamps[String(item.id)] = item.created_at;
                   }
                 });
               }
@@ -32,15 +31,14 @@
 
   function preloadRequests() {
     try {
-      fetch(SB_URL + "/rest/v1/requests?select=id,server_id,created_at", {
+      fetch(SB_URL + "/rest/v1/requests?select=id,created_at&order=created_at.desc", {
         headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY }
       }).then(function (r) { return r.json(); })
         .then(function (data) {
           if (Array.isArray(data)) {
             data.forEach(function (item) {
-              if (item && item.created_at) {
-                if (item.id) requestTimestamps[String(item.id)] = item.created_at;
-                if (item.server_id) requestTimestamps[String(item.server_id)] = item.created_at;
+              if (item && item.created_at && item.id) {
+                requestTimestamps[String(item.id)] = item.created_at;
               }
             });
             decorate();
@@ -121,7 +119,8 @@
       /openPropertyDetail\((\d+)\)/,
       /openListingDetail\((\d+)\)/,
       /data-id="(\d+)"/,
-      /\b(\d{13})\b/
+      /data-request-id="(\d+)"/,
+      /\b(\d{1,10})\b/
     ];
     for (var i = 0; i < patterns.length; i++) {
       var m = patterns[i].exec(html);
@@ -158,6 +157,7 @@
     });
   }
 
+  var timer = null;
   function tick() {
     decorate();
     updateChips();
@@ -168,7 +168,12 @@
       loadLocalRequests();
       preloadRequests();
       decorate();
+      var obs = new MutationObserver(function () {
+        clearTimeout(timer);
+        timer = setTimeout(decorate, 300);
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
       setInterval(tick, 30000);
-    }, 1200);
+    }, 1500);
   });
 })();
