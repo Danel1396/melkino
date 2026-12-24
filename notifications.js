@@ -5,7 +5,7 @@
   var timer = null, busy = false, initialized = false, knownKey = "";
   function phone() {
     var u = null; try { u = JSON.parse(localStorage.getItem("mk_user") || "null"); } catch (e) {}
-    return String(u && u.phone ? u.phone : localStorage.getItem("mk_phone") || "").replace(/[۰-۹]/g, function(d){return "۰۱۲۳۴۵۶۷۸۹".indexOf(d);}).replace(/[^0-9]/g, "");
+    return String(u && u.phone ? u.phone : localStorage.getItem("mk_phone") || "").replace(/[۰-۹]/g, function(d){return "۰۱۲۳۴۵۶۷۸۹".indexOf(d);}).replace(/[٠-٩]/g, function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d);}).replace(/[^0-9]/g, "");
   }
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
   function key(p) { return "amlakan_offer_notifications_read_" + p; }
@@ -40,7 +40,7 @@
     if(!reqs.length)return [];
     var ids=reqs.map(function(r){return Number(r.id);}).filter(Number.isFinite);
     if(!ids.length)return [];
-    var offers=await api("offers?select=id,request_id,price,note,seller_phone,photo_url,created_at&request_id=in.("+ids.join(",")+")&order=created_at.desc");
+    var offers=await api("offers?select=*&request_id=in.("+ids.join(",")+")&order=created_at.desc");
     var map={};reqs.forEach(function(r){map[String(r.id)]=r;});
     return offers.map(function(o){o.request=map[String(o.request_id)]||{};return o;});
   }
@@ -68,7 +68,7 @@
     } catch(e) {
       console.warn("Amlakan offer notifications failed:",e);
       var list=document.getElementById("amlakanNotificationsList");
-      if(list && !document.getElementById("amlakanNotificationsPage").classList.contains("hidden"))list.innerHTML='<div class="empty" style="color:#b94b4b">دریافت اعلانات ناموفق بود. اتصال اینترنت را بررسی و دوباره تلاش کنید.</div>';
+      if(list && !document.getElementById("amlakanNotificationsPage").classList.contains("hidden"))list.innerHTML='<div class="empty" style="color:#b94b4b">دریافت اعلانات ناموفق بود: '+esc(e.message)+'</div>';
     } finally {busy=false;}
   }
   function renderOffers(offers,read) {
@@ -94,7 +94,7 @@
       var offers=await fetchIncoming();
       var ids=offers.map(function(o){return String(o.id);});
       saveRead(p,ids);updateBadge(0);renderOffers(offers,ids);
-    } catch(e){box.innerHTML='<div class="empty" style="color:#b94b4b">دریافت اعلانات ناموفق بود. لطفاً دوباره تلاش کنید.</div>';}
+    } catch(e){box.innerHTML='<div class="empty" style="color:#b94b4b">دریافت اعلانات ناموفق بود: '+esc(e.message)+'</div>';}
   }
   window.__amlakanShowNotifications=showNotifications;
   window.__amlakanRefreshOfferNotifications=function(){refresh(false);};
