@@ -105,3 +105,52 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   });
 }
 </script>
+
+
+<script>
+/* Amlakan central update manager: every installation checks the same published app. */
+(function () {
+  if (!("serviceWorker" in navigator) || !location.protocol.startsWith("http")) return;
+  const hadController = !!navigator.serviceWorker.controller;
+  let updateNoticeShown = false;
+
+  function showUpdateNotice() {
+    if (updateNoticeShown || !hadController) return;
+    updateNoticeShown = true;
+    let bar = document.getElementById("amlakan-update-notice");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "amlakan-update-notice";
+      bar.dir = "rtl";
+      bar.style.cssText = "position:fixed;z-index:2147483646;left:12px;right:12px;bottom:96px;max-width:540px;margin:auto;padding:12px 14px;background:#142b45;color:#fff;border-radius:14px;box-shadow:0 5px 24px #0003;display:flex;align-items:center;gap:10px;font:13px Tahoma,Arial,sans-serif";
+      const message = document.createElement("span");
+      message.textContent = "نسخه جدید املاکان آماده است.";
+      message.style.flex = "1";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "به‌روزرسانی";
+      button.style.cssText = "border:0;border-radius:9px;padding:9px 12px;background:#f0bd20;color:#142b45;font-weight:bold;font:inherit";
+      button.addEventListener("click", function () { location.reload(); });
+      bar.append(message, button);
+      document.body.appendChild(bar);
+    }
+  }
+
+  window.addEventListener("load", async function () {
+    try {
+      const registration = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
+      await registration.update();
+      window.setInterval(function () {
+        if (document.visibilityState === "visible") registration.update().catch(function () {});
+      }, 5 * 60 * 1000);
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") registration.update().catch(function () {});
+      });
+    } catch (error) {
+      console.warn("Amlakan update check failed", error);
+    }
+  });
+
+  navigator.serviceWorker.addEventListener("controllerchange", showUpdateNotice);
+})();
+</script>
