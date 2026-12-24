@@ -239,15 +239,43 @@ window.__amlakanDeleteChat = function(key) {
   loadInbox();
 };
 
+function ensureAmlakanChatModal() {
+  let modal = document.getElementById("amlakanChatModal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "amlakanChatModal";
+    modal.style.cssText = "display:none;position:fixed;inset:0;background:#fff;z-index:2147483000;overflow:auto;direction:rtl;font-family:Tahoma,Arial,sans-serif;padding:16px";
+    modal.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 id="sbChatTitle" style="margin:0;color:#142b45;font-size:18px">گفت‌وگوی املاکان</h2><button id="sbClose" type="button" style="border:0;background:#eee;padding:8px 12px;border-radius:8px;font-size:16px">بستن ✕</button></div><div id="sbList" style="display:none"></div><div id="sbChat" style="display:block;margin-top:12px;border-top:2px solid #18a66a;padding-top:12px"><div id="sbMsgs" style="height:65vh;overflow:auto;background:#f3f6f8;border-radius:10px;padding:10px;margin:10px 0"></div><div style="display:flex;gap:6px"><input id="sbMsgInput" style="flex:1;padding:10px;border:1px solid #ccc;border-radius:8px" placeholder="پیام خود را بنویسید..."><button id="sbSend" type="button" style="padding:10px 14px;background:#18a66a;color:#fff;border:0;border-radius:8px">ارسال</button></div></div>';
+    document.body.appendChild(modal);
+  }
+  const close = document.getElementById("sbClose");
+  const send = document.getElementById("sbSend");
+  if (close && !close.__amlakanBound) {
+    close.__amlakanBound = true;
+    close.onclick = function() {
+      modal.style.display = "none";
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = null;
+      currentChat = null;
+    };
+  }
+  if (send && !send.__amlakanBound) {
+    send.__amlakanBound = true;
+    send.onclick = sendMessage;
+  }
+  return modal;
+}
 window.__sbOpenChat = async function(requestId, otherPhone) {
   const me = myPhone();
   const other = normalizePhone(otherPhone);
   if (!me || !other) { alert("شماره موبایل معتبر برای شروع گفتگو لازم است."); return; }
+  const modal = ensureAmlakanChatModal();
   currentChat = { requestId: Number(requestId), otherPhone: other, myPhone: me };
-  const modal = document.getElementById("amlakanChatModal");
   modal.style.display = "block";
-  document.getElementById("sbChatTitle").textContent = "گفت‌وگو با " + other;
-  document.getElementById("sbMsgs").innerHTML = '<div class="empty">در حال دریافت پیام‌ها...</div>';
+  const title = document.getElementById("sbChatTitle");
+  const box = document.getElementById("sbMsgs");
+  if (title) title.textContent = "گفت‌وگو با " + other;
+  if (box) box.innerHTML = '<div class="empty">در حال دریافت پیام‌ها...</div>';
   await loadMessages();
   if (pollTimer) clearInterval(pollTimer);
   pollTimer = setInterval(loadMessages, 4000);
@@ -262,13 +290,18 @@ window.__amlakanOpenDirectChat = async function(requestId, ownerPhone) {
   if (!me) return;
   const phoneInput = document.getElementById("inboxPhone");
   if (phoneInput) phoneInput.value = me;
-  if (me === normalizePhone(ownerPhone)) {
-    showPage("seller");
+  const owner = normalizePhone(ownerPhone);
+  if (!Number(requestId) || !owner) {
+    alert("اطلاعات آگهی برای شروع گفتگو کامل نیست. لطفاً صفحه را تازه‌سازی کنید.");
+    return;
+  }
+  if (me === owner) {
+    if (typeof showPage === "function") showPage("seller");
     await loadInbox();
     alert("این آگهی متعلق به شماست. گفت‌وگوهای دریافتی را در بخش پیام‌ها ببینید.");
     return;
   }
-  await window.__sbOpenChat(Number(requestId), ownerPhone);
+  await window.__sbOpenChat(Number(requestId), owner);
 };
 
 async function loadMessages() {
