@@ -146,13 +146,23 @@
       }
     };
   }
-  window.addEventListener("load", function () {
-    setTimeout(function () {
+  function initializeMarketplace() {
+    hookSave();
+    hookCategory();
+    loadRemote();
+    setInterval(function () {
       hookSave();
       hookCategory();
       loadRemote();
-    }, 1300);
-    setInterval(loadRemote, 15000);
-    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") loadRemote(); });
-  });
+    }, 15000);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") {
+        hookSave();
+        hookCategory();
+        loadRemote();
+      }
+    });
+  }
+  // The core form is defined before this file, so attach publishing immediately.
+  initializeMarketplace();
 })();
