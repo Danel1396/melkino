@@ -130,16 +130,21 @@
       loadLocalRequests();
       preloadRequests();
       decorate();
-      var lastDecor = 0;
-      function loop(ts) {
-        if (ts - lastDecor > 100) {
+      // Decorate only when the page actually changes; a permanent animation-frame
+      // loop repeatedly scanned/rebuilt listing cards and could make the time chip flicker.
+      var decorateTimer = null;
+      function scheduleDecorate() {
+        if (decorateTimer) clearTimeout(decorateTimer);
+        decorateTimer = setTimeout(function () {
+          decorateTimer = null;
           decorate();
-          lastDecor = ts;
-        }
-        requestAnimationFrame(loop);
+        }, 120);
       }
-      requestAnimationFrame(loop);
-      setInterval(updateChips, 30000);
+      if (document.body && window.MutationObserver) {
+        var observer = new MutationObserver(scheduleDecorate);
+        observer.observe(document.body, { childList: true, subtree: true });
+      }
+      setInterval(updateChips, 60000);
     }, 1000);
   });
 })();
