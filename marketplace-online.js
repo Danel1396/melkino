@@ -3,6 +3,7 @@
   var URL = "https://kocglzkuqqqnypjgkbpm.supabase.co";
   var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtvY2dsemt1cXFxbnlwamdrYnBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMzQzNzIsImV4cCI6MjExMjkxMDM3Mn0.UeGOq4VMxbnkQ-AMh5McUvWGp0CIWSwU1_ceHrefkVs";
   var loading = false;
+  var lastRemoteSignature = null;
   function digits(v) {
     return String(v || "").replace(/[۰-۹]/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹".indexOf(d); })
       .replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); });
@@ -74,7 +75,11 @@
       // Legacy local requests are intentionally not auto-published after the full reset.
       var rows = await api("requests?select=*&order=created_at.desc");
       var remote = (rows || []).map(unpack).filter(function (r) { return r.deal !== "رهن و اجاره"; });
-      if (typeof requests !== "undefined" && Array.isArray(requests)) {
+      // Avoid rebuilding every listing card on every 15-second poll when server data is unchanged.
+      // Rebuilding cards also removed and reinserted the timestamp badge, making it appear to flicker.
+      var remoteSignature = JSON.stringify(remote);
+      if (remoteSignature !== lastRemoteSignature && typeof requests !== "undefined" && Array.isArray(requests)) {
+        lastRemoteSignature = remoteSignature;
         remote.forEach(function (r) {
           var i = requests.findIndex(function (x) { return Number(x.server_id || (x._onlineMarket ? x.id : 0)) === r.server_id; });
           if (i >= 0) requests[i] = r;
@@ -86,7 +91,6 @@
           var q = document.getElementById("melkinoQuickSearch");
           filterHome(q ? q.value : "");
         }
-
       }
     } catch (e) {
       console.error("Amlakan marketplace loading failed:", e);
