@@ -85,7 +85,7 @@
     var expired = isExpired(ts);
     var chip = document.createElement("span");
     chip.className = "ad-time-chip";
-    chip.style.cssText = "display:inline-block;align-self:flex-start;flex:0 0 auto;height:auto;font-size:10px;padding:3px 8px;border-radius:10px;background:" + (expired ? "#ffe5e5" : "#eef3f8") + ";color:" + (expired ? "#b94b4b" : "#556") + ";margin:6px 4px;font-weight:bold";
+    chip.style.cssText = "position:absolute;top:8px;left:8px;z-index:5;display:inline-block;font-size:10px;padding:3px 8px;border-radius:10px;background:" + (expired ? "#ffe5e5" : "rgba(255,255,255,.95)") + ";color:" + (expired ? "#b94b4b" : "#556") + ";font-weight:bold;box-shadow:0 1px 4px rgba(0,0,0,.12);pointer-events:none";
     chip.textContent = expired ? "⏱ منقضی شده" : "⏱ " + relativeTime(ts);
     chip.setAttribute("data-ts", String(ts));
     return chip;
@@ -101,29 +101,6 @@
     return null;
   }
 
-  function placeChip(card, chip) {
-    var meta = card.querySelector(".meta");
-    if (meta) {
-      meta.appendChild(document.createElement("br"));
-      meta.appendChild(chip);
-      return true;
-    }
-    var btns = card.querySelectorAll("button, a, [onclick]");
-    for (var i = btns.length - 1; i >= 0; i--) {
-      var t = (btns[i].textContent || "").trim();
-      if (t.indexOf("چت مستقیم") >= 0 || t.indexOf("جزئیات آگهی") >= 0 || t.indexOf("ارسال پیشنهاد") >= 0 || t.indexOf("مشاهده") >= 0) {
-        btns[i].parentNode.insertBefore(chip, btns[i]);
-        return true;
-      }
-    }
-    var info = card.querySelector(".mk-listing-info, [class*='info'], [class*='content']");
-    if (info) {
-      info.appendChild(chip);
-      return true;
-    }
-    return false;
-  }
-
   function decorate() {
     var cards = document.querySelectorAll(".card, .mk-listing, article, [data-id], [data-request-id], [data-server-id]");
     cards.forEach(function (c) {
@@ -132,8 +109,10 @@
       if (!id) return;
       var ts = getTs(id);
       if (!ts) return;
+      var cs = window.getComputedStyle(c);
+      if (cs.position === "static") c.style.position = "relative";
       var chip = makeChip(ts);
-      placeChip(c, chip);
+      c.appendChild(chip);
     });
   }
 
