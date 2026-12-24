@@ -130,13 +130,16 @@
       loadLocalRequests();
       preloadRequests();
       decorate();
-      var timer = null;
-      var obs = new MutationObserver(function () {
-        clearTimeout(timer);
-        timer = setTimeout(decorate, 400);
-      });
-      obs.observe(document.body, { childList: true, subtree: true });
-      setInterval(function () { decorate(); updateChips(); }, 30000);
-    }, 1500);
+      var lastDecor = 0;
+      function loop(ts) {
+        if (ts - lastDecor > 100) {
+          decorate();
+          lastDecor = ts;
+        }
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+      setInterval(updateChips, 30000);
+    }, 1000);
   });
 })();
