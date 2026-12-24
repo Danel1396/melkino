@@ -62,10 +62,11 @@
   function mergeRentals() {
     if (typeof requests === "undefined" || !Array.isArray(requests)) return;
     remoteRentals.forEach(function (remote) {
-      var existing = requests.find(function (r) {
+      var index = requests.findIndex(function (r) {
         return Number(r.server_id || 0) === remote.server_id;
       });
-      if (!existing) requests.push(remote);
+      if (index >= 0) requests[index] = remote;
+      else requests.push(remote);
     });
     if (typeof persist === "function") persist();
   }
@@ -242,9 +243,15 @@
     window.__amlakanRentalSaveHooked = true;
     var original = window.saveRequest;
     window.saveRequest = async function () {
+      var previousIds = {};
+      (typeof requests !== "undefined" ? requests : []).forEach(function (item) {
+        previousIds[String(item.id)] = true;
+      });
       await original.apply(this, arguments);
-      var r = (typeof requests !== "undefined" ? requests : []).filter(isRental).sort(function (a, b) { return Number(b.id) - Number(a.id); })[0];
-      if (!r || r.server_id) return;
+      var r = (typeof requests !== "undefined" ? requests : []).find(function (item) {
+        return item && isRental(item) && !previousIds[String(item.id)] && !item.sample && !item.server_id && !item._onlineRental;
+      });
+      if (!r) return;
       var p = phone();
       if (!/^09[0-9]{9}$/.test(p)) {
         alert("برای ثبت آگهی آنلاین، شماره موبایل معتبر با ۱۱ رقم لازم است. آگهی فعلاً فقط روی این دستگاه می‌ماند.");
@@ -290,6 +297,10 @@
     hookDetails();
     hookSave();
     loadRentals();
+    setInterval(loadRentals, 15000);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") loadRentals();
+    });
     document.addEventListener("click", function (e) {
       var tab = e.target && e.target.closest ? e.target.closest('.req-tab[data-filter="رهن و اجاره"]') : null;
       if (tab) setTimeout(loadRentals, 50);
