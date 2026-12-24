@@ -155,10 +155,8 @@
 #categoryList .card img,
 #sellerList .card img,
 #offerList .card img,
-#offerPhotoOverlay img,
-#reqPhotoPreview img,
-#ofPreview img {
-  height: auto !important;
+#offerPhotoOverlay img {
+  height: 180px !important;
   max-width: 100% !important;
   aspect-ratio: 4 / 3 !important;
   object-fit: contain !important;
@@ -172,4 +170,14 @@
     min-height: 120px !important;
     max-height: 120px !important;
   }
+}
+
+#reqPhotoPreview img,
+#ofPreview img {
+  width: 100% !important;
+  height: 160px !important;
+  max-width: 100% !important;
+  object-fit: contain !important;
+  aspect-ratio: 4 / 3 !important;
+  background: #f0edf4 !important;
 }
