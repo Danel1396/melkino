@@ -139,7 +139,12 @@
             var all = (typeof requests !== "undefined" ? requests : []).filter(function (r) {
               return r.deal === (window.__amlakanCurrentCategory || "خرید");
             });
-            list.innerHTML = all.length ? all.map(function (r) { return card(r, false); }).join("") :
+            list.innerHTML = all.length ? all.map(function (r) {
+              var me = "";
+              try { var u = JSON.parse(localStorage.getItem("mk_user") || "null"); me = String(u && u.phone || localStorage.getItem("mk_phone") || "").replace(/[^0-9]/g, ""); } catch (e) {}
+              var owner = String(r.user_phone || r.ownerPhone || "").replace(/[^0-9]/g, "");
+              return card(r, (window.__amlakanCurrentCategory || "خرید") === "خرید" && (!owner || !me || owner !== me));
+            }).join("") :
               "<p class='empty'>هنوز آگهی یا درخواستی در این بخش ثبت نشده است.</p>";
           }
         }, 80);
