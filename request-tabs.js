@@ -26,13 +26,20 @@
     if (!list || typeof requests === "undefined" || !Array.isArray(requests) || typeof card !== "function") return;
     var filtered = getFilteredRequests();
     list.innerHTML = filtered.length
-      ? filtered.map(function (r) { return card(r, false); }).join("")
+      ? filtered.map(function (r) {
+          var me = "";
+          try { var u = JSON.parse(localStorage.getItem("mk_user") || "null"); me = String(u && u.phone || localStorage.getItem("mk_phone") || "").replace(/[^0-9]/g, ""); } catch (e) {}
+          var owner = String(r.user_phone || r.ownerPhone || "").replace(/[^0-9]/g, "");
+          var canIntroduce = currentFilter === "خرید" && (!owner || !me || owner !== me);
+          return card(r, canIntroduce);
+        }).join("")
       : "<p style='text-align:center;color:#888;padding:20px'>هنوز آگهی یا درخواستی در این بخش ثبت نشده است.</p>";
     updateHeading();
   }
 
   function activateTab(filter) {
     currentFilter = labels[filter] ? filter : "خرید";
+    window.__amlakanCurrentCategory = currentFilter;
     var tabs = document.getElementById("reqTabs");
     if (tabs) tabs.querySelectorAll(".req-tab").forEach(function (b) {
       b.classList.toggle("active", b.getAttribute("data-filter") === currentFilter);
