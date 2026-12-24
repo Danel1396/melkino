@@ -1,27 +1,81 @@
 (function () {
   var MAX_DAYS = 30;
   var DAY = 24 * 60 * 60 * 1000;
+  var SB_URL = "https://kocglzkuqqqnypjgkbpm.supabase.co";
+  var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtvY2dsemt1cXFxbnlwamdrYnBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMzQzNzIsImV4cCI6MjExMjkxMDM3Mn0.UeGOq4VMxbnkQ-AMh5McUvWGp0CIWSwU1_ceHrefkVs";
+  var requestTimestamps = {};
 
-  function isBig(ts) {
-    return typeof ts === "number" && ts > 1000000000000;
+  var origFetch = window.fetch;
+  window.fetch = function (url, opts) {
+    var p = origFetch.apply(this, arguments);
+    try {
+      var u = String(url || "");
+      if (u.indexOf("/rest/v1/requests") >= 0) {
+        p.then(function (r) {
+          if (r && r.ok) {
+            r.clone().json().then(function (data) {
+              if (Array.isArray(data)) {
+                data.forEach(function (item) {
+                  if (item && item.created_at) {
+                    if (item.id) requestTimestamps[String(item.id)] = item.created_at;
+                    if (item.server_id) requestTimestamps[String(item.server_id)] = item.created_at;
+                  }
+                });
+              }
+            }).catch(function () {});
+          }
+        }).catch(function () {});
+      }
+    } catch (e) {}
+    return p;
+  };
+
+  function preloadRequests() {
+    try {
+      fetch(SB_URL + "/rest/v1/requests?select=id,server_id,created_at", {
+        headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY }
+      }).then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (Array.isArray(data)) {
+            data.forEach(function (item) {
+              if (item && item.created_at) {
+                if (item.id) requestTimestamps[String(item.id)] = item.created_at;
+                if (item.server_id) requestTimestamps[String(item.server_id)] = item.created_at;
+              }
+            });
+            decorate();
+          }
+        }).catch(function () {});
+    } catch (e) {}
   }
 
-  function toEnDigits(str) {
-    return String(str || "").replace(/[۰-۹]/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹".indexOf(d); });
+  function loadLocalRequests() {
+    try {
+      var local = JSON.parse(localStorage.getItem("mk_requests") || "[]");
+      local.forEach(function (r) {
+        if (r && r.id && r.created_at) {
+          requestTimestamps[String(r.id)] = r.created_at;
+        }
+      });
+    } catch (e) {}
   }
 
   function toFaDigits(num) {
     return String(num).replace(/[0-9]/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹"[+d]; });
   }
 
-  function getCreatedAt(r) {
-    if (!r) return 0;
-    if (r.created_at) {
-      var t = Date.parse(r.created_at);
+  function isBig(ts) {
+    return typeof ts === "number" && ts > 1000000000000;
+  }
+
+  function getTs(id) {
+    if (!id) return 0;
+    var s = String(id);
+    if (requestTimestamps[s]) {
+      var t = Date.parse(requestTimestamps[s]);
       if (!isNaN(t) && t > 1000000000000) return t;
     }
-    if (isBig(r.id)) return r.id;
-    if (isBig(r.server_id)) return r.server_id;
+    if (isBig(Number(id))) return Number(id);
     return 0;
   }
 
@@ -34,7 +88,6 @@
     var d = Math.floor(h / 24);
     var w = Math.floor(d / 7);
     var mo = Math.floor(d / 30);
-
     if (m < 1) return "همین حالا";
     if (m < 60) return toFaDigits(m) + " دقیقه پیش";
     if (h < 24) return toFaDigits(h) + " ساعت پیش";
@@ -44,22 +97,11 @@
   }
 
   function isExpired(ts) {
-    if (!ts) return false;
-    return (Date.now() - ts) > (MAX_DAYS * DAY);
+    return ts && (Date.now() - ts) > (MAX_DAYS * DAY);
   }
 
-  function getOwnerPhone(r) {
-    return String(r.user_phone || r.ownerPhone || "").replace(/[^0-9]/g, "");
-  }
-
-  function myPhone() {
-    var u = null;
-    try { u = JSON.parse(localStorage.getItem("mk_user") || "null"); } catch (e) {}
-    var p = (u && u.phone) || localStorage.getItem("mk_phone") || "";
-    return String(p).replace(/[^0-9]/g, "");
-  }
-
-  function makeChip(ts, expired) {
+  function makeChip(ts) {
+    var expired = isExpired(ts);
     var chip = document.createElement("span");
     chip.className = "ad-time-chip";
     chip.style.cssText = "display:inline-block;font-size:10px;padding:3px 8px;border-radius:10px;background:" +
@@ -70,115 +112,63 @@
     return chip;
   }
 
-  function removeExpiredCards() {
-    var cards = document.querySelectorAll(".card, .mk-listing");
-    for (var i = 0; i < cards.length; i++) {
-      var c = cards[i];
-      if (c.getAttribute("data-ad-expired") === "1") {
-        var owner = c.getAttribute("data-ad-owner");
-        if (owner !== myPhone()) {
-          c.style.display = "none";
-        }
-      }
+  function extractId(card) {
+    var html = card.outerHTML || "";
+    var patterns = [
+      /openRequestDetail\((\d+)\)/,
+      /__amlakanOpenDirectChat\((\d+)/,
+      /openMarketListing\((\d+)\)/,
+      /openPropertyDetail\((\d+)\)/,
+      /openListingDetail\((\d+)\)/,
+      /data-id="(\d+)"/,
+      /\b(\d{13})\b/
+    ];
+    for (var i = 0; i < patterns.length; i++) {
+      var m = patterns[i].exec(html);
+      if (m) return m[1];
     }
+    return null;
   }
 
-  function decorateCards() {
+  function decorate() {
     var cards = document.querySelectorAll(".card, .mk-listing");
-    for (var i = 0; i < cards.length; i++) {
-      var c = cards[i];
-      if (c.querySelector(".ad-time-chip")) continue;
-      var clickAttr = c.getAttribute("onclick") || "";
-      if (clickAttr.indexOf("openRequestDetail") < 0 && clickAttr.indexOf("showPage('propertyDetail')") < 0) {
-        var roleBtn = c.getAttribute("role");
-        if (roleBtn !== "button") continue;
-      }
-      var m = /openRequestDetail\((\d+)\)/.exec(clickAttr);
-      if (!m) continue;
-      var id = m[1];
-      var r = (typeof requests !== "undefined" && requests) ?
-        requests.find(function (x) { return String(x.id) === String(id) || String(x.server_id || "") === String(id); }) : null;
-      if (!r) continue;
-      var ts = getCreatedAt(r);
-      if (!ts) continue;
-      var expired = isExpired(ts);
-      var chip = makeChip(ts, expired);
+    cards.forEach(function (c) {
+      if (c.querySelector(".ad-time-chip")) return;
+      var id = extractId(c);
+      if (!id) return;
+      var ts = getTs(id);
+      if (!ts) return;
+      var chip = makeChip(ts);
       var meta = c.querySelector(".meta");
-      if (meta) meta.appendChild(document.createElement("br"));
-      if (meta) meta.appendChild(chip);
-      else c.appendChild(chip);
-
-      c.setAttribute("data-ad-owner", getOwnerPhone(r));
-      if (expired) {
-        c.setAttribute("data-ad-expired", "1");
-        if (getOwnerPhone(r) === myPhone()) {
-          var extendBtn = document.createElement("button");
-          extendBtn.className = "ad-extend-btn";
-          extendBtn.textContent = "🔄 تمدید ۳۰ روز";
-          extendBtn.style.cssText = "display:block;width:100%;margin-top:8px;padding:10px;border:0;border-radius:10px;background:#18a66a;color:#fff;font-family:inherit;font-size:12px;font-weight:bold;cursor:pointer";
-          extendBtn.onclick = function (ev) {
-            ev.stopPropagation();
-            extendAd(r);
-          };
-          c.appendChild(extendBtn);
-        }
+      if (meta) {
+        meta.appendChild(document.createElement("br"));
+        meta.appendChild(chip);
+      } else {
+        c.appendChild(chip);
       }
-    }
-    removeExpiredCards();
-  }
-
-  function extendAd(r) {
-    if (!r) return;
-    var newTs = Date.now();
-    r.created_at = new Date(newTs).toISOString();
-    if (typeof persist === "function") {
-      try { persist(); } catch (e) {}
-    }
-    // اگر آگهی آنلاین است، created_at را در سرور هم به‌روز کن
-    if (r.server_id) {
-      var SB_URL = "https://kocglzkuqqqnypjgkbpm.supabase.co";
-      var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtvY2dsemt1cXFxbnlwamdrYnBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMzQzNzIsImV4cCI6MjExMjkxMDM3Mn0.UeGOq4VMxbnkQ-AMh5McUvWGp0CIWSwU1_ceHrefkVs";
-      fetch(SB_URL + "/rest/v1/requests?id=eq." + r.server_id, {
-        method: "PATCH",
-        headers: {
-          apikey: SB_KEY,
-          Authorization: "Bearer " + SB_KEY,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ created_at: new Date(newTs).toISOString() })
-      }).catch(function () {});
-    }
-    // حذف چیپ‌های قدیمی و دوباره‌سازی
-    document.querySelectorAll(".ad-time-chip").forEach(function (el) { el.remove(); });
-    document.querySelectorAll(".ad-extend-btn").forEach(function (el) { el.remove(); });
-    document.querySelectorAll(".card, .mk-listing").forEach(function (c) {
-      c.removeAttribute("data-ad-expired");
-      c.removeAttribute("data-ad-owner");
     });
-    if (typeof window.render === "function") {
-      try { window.render(); } catch (e) {}
-    }
-    setTimeout(decorateCards, 200);
   }
 
-  function updateChipsTime() {
-    var chips = document.querySelectorAll(".ad-time-chip");
-    for (var i = 0; i < chips.length; i++) {
-      var chip = chips[i];
+  function updateChips() {
+    document.querySelectorAll(".ad-time-chip").forEach(function (chip) {
       var ts = Number(chip.getAttribute("data-ts") || 0);
-      if (!ts) continue;
+      if (!ts) return;
       var expired = isExpired(ts);
       chip.textContent = expired ? "⏱ منقضی شده" : "⏱ " + relativeTime(ts);
-    }
+    });
   }
 
   function tick() {
-    decorateCards();
-    updateChipsTime();
+    decorate();
+    updateChips();
   }
 
   window.addEventListener("load", function () {
-    setTimeout(tick, 1200);
-    setInterval(tick, 30000); // هر ۳۰ ثانیه به‌روزرسانی می‌شود
+    setTimeout(function () {
+      loadLocalRequests();
+      preloadRequests();
+      decorate();
+      setInterval(tick, 30000);
+    }, 1200);
   });
 })();
