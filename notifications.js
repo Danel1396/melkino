@@ -56,7 +56,7 @@
       var latest=offers.length?String(offers[0].id):"";
       var firstKey="amlakan_offer_notifications_initialized_"+p;
       var wasInitialized=localStorage.getItem(firstKey)==="1";
-      if(wasInitialized && !silent && unread.length && latest!==knownKey && document.visibilityState==="visible" && "Notification" in window && Notification.permission==="granted"){
+      if(wasInitialized && !silent && unread.length && latest!==knownKey && "Notification" in window && Notification.permission==="granted"){
         var newest=unread[0];
         var opts={body:"برای آگهی شما یک پیشنهاد جدید ثبت شده است.",icon:"./icons/amlakan-logo.webp",tag:"amlakan-offer-"+newest.id};
         if("serviceWorker" in navigator){var reg=await navigator.serviceWorker.ready;await reg.showNotification("یک پیشنهاد جدید در املاکان",opts);}
