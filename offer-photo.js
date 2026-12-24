@@ -136,9 +136,18 @@
   }
 
   function openOfferModal(requestId) {
+    var req = (typeof requests !== "undefined" ? requests : []).find(function (r) {
+      return String(r.id) === String(requestId) || String(r.server_id || "") === String(requestId);
+    });
+    if (!req || String(req.deal || "").trim() !== "خرید") {
+      alert("معرفی ملک همراه با قیمت فقط در بخش خریداران فعال است.");
+      return;
+    }
     var old = document.getElementById("offerPhotoOverlay");
     if (old) old.remove();
     var seller = getPhone();
+    var buyerPhone = String(req.user_phone || req.ownerPhone || "").replace(/[^0-9]/g, "");
+    if (buyerPhone && buyerPhone === seller) { alert("نمی‌توانید برای درخواست خرید خودتان ملک معرفی کنید."); return; }
     if (!/^09[0-9]{9}$/.test(seller)) { alert("برای ارسال پیشنهاد، ابتدا با شماره موبایل معتبر وارد حساب املاکان شوید."); return; }
 
     var ov = document.createElement("div");
@@ -152,7 +161,11 @@
           <button id="ofClose" style="border:0;background:#eee;padding:6px 10px;border-radius:8px;cursor:pointer">بستن ✕</button>
         </div>
 
-        <label style="display:block;font-size:13px;color:#444;margin-bottom:4px">قیمت پیشنهادی (تومان)</label>
+        <label style="display:block;font-size:13px;color:#444;margin-bottom:4px">نام یا مشخصات ملک</label>
+        <input id="ofTitle" placeholder="مثلاً آپارتمان دوخوابه ۱۲۰ متری" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin-bottom:12px;font-family:inherit">
+        <label style="display:block;font-size:13px;color:#444;margin-bottom:4px">شهر و محله ملک</label>
+        <input id="ofCity" placeholder="مثلاً ساری، فرهنگ‌شهر" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin-bottom:12px;font-family:inherit">
+        <label style="display:block;font-size:13px;color:#444;margin-bottom:4px">قیمت ملک (تومان)</label>
         <input id="ofPrice" inputmode="numeric" placeholder="مثلاً 5,000,000,000" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin-bottom:12px;font-family:inherit;direction:ltr;text-align:right">
 
         <label style="display:block;font-size:13px;color:#444;margin-bottom:4px">توضیح کوتاه (اختیاری)</label>
@@ -223,7 +236,11 @@
       var priceStr = priceEl.value.replace(/[^0-9]/g, "");
       var price = parseInt(priceStr, 10) || 0;
       if (!price) { alert("لطفاً قیمت پیشنهادی را وارد کنید"); return; }
-      var note = document.getElementById("ofNote").value.trim();
+      var title = document.getElementById("ofTitle").value.trim();
+      var city = document.getElementById("ofCity").value.trim();
+      var detail = document.getElementById("ofNote").value.trim();
+      if (!title) { alert("لطفاً مشخصات یا عنوان ملک را وارد کنید."); return; }
+      var note = "ملک: " + title + (city ? "\\nشهر و محله: " + city : "") + (detail ? "\\nتوضیحات: " + detail : "");
       var f = photoEl.files && photoEl.files[0];
 
       btn.disabled = true;
@@ -241,6 +258,8 @@
         btn.textContent = "ثبت شد ✅";
         await loadOffers();
         priceEl.value = "";
+        document.getElementById("ofTitle").value = "";
+        document.getElementById("ofCity").value = "";
         document.getElementById("ofNote").value = "";
         photoEl.value = "";
         previewEl.innerHTML = "";
