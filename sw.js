@@ -1,4 +1,4 @@
-const CACHE = "amlakan-shell-v76";
+const CACHE = "amlakan-shell-v77";
 const ASSETS = [
   "./",
   "./index.html",
