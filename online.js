@@ -201,6 +201,7 @@ function initOnline() {
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = null;
     currentChat = null;
+    try { sessionStorage.removeItem("amlakan_active_chat"); } catch (e) {}
   };
   document.getElementById("sbClose").onclick = close;
   document.getElementById("sbSend").onclick = sendMessage;
@@ -216,6 +217,13 @@ function initOnline() {
   window.__amlakanRefreshInbox = loadInbox;
   startMessageNotifications();
   loadInbox();
+  // Restore the active conversation after a browser refresh or app restart.
+  try {
+    const savedChat = JSON.parse(sessionStorage.getItem("amlakan_active_chat") || "null");
+    if (savedChat && savedChat.requestId && savedChat.otherPhone) {
+      setTimeout(() => window.__sbOpenChat(savedChat.requestId, savedChat.otherPhone), 250);
+    }
+  } catch (e) {}
 }
 
 async function loadInbox() {
@@ -287,6 +295,7 @@ function ensureAmlakanChatModal() {
       if (pollTimer) clearInterval(pollTimer);
       pollTimer = null;
       currentChat = null;
+      try { sessionStorage.removeItem("amlakan_active_chat"); } catch (e) {}
     };
   }
   if (send && !send.__amlakanBound) {
@@ -301,6 +310,7 @@ window.__sbOpenChat = async function(requestId, otherPhone) {
   if (!me || !other) { alert("شماره موبایل معتبر برای شروع گفتگو لازم است."); return; }
   const modal = ensureAmlakanChatModal();
   currentChat = { requestId: Number(requestId), otherPhone: other, myPhone: me };
+  try { sessionStorage.setItem("amlakan_active_chat", JSON.stringify({ requestId: Number(requestId), otherPhone: other })); } catch (e) {}
   modal.style.display = "block";
   const title = document.getElementById("sbChatTitle");
   const box = document.getElementById("sbMsgs");
