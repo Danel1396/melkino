@@ -53,6 +53,7 @@
       maxDeposit: data.maxDeposit || "",
       maxRent: data.maxRent || "",
       details: data.details || (row.notes || ""),
+      propertyInfo: data.propertyInfo || null,
       photo_url: data.photo_url || "",
       user_phone: row.user_phone || "",
       sample: false
@@ -185,7 +186,7 @@
       '<div class="card-head"><b>' + safe(r.kind) + ' · رهن و اجاره</b><span class="tag">آگهی آنلاین</span></div>' +
       '<div class="meta">📍 ' + safe(r.city) + '، ' + safe(r.area || "محدوده مشخص نشده") +
       '<br>متراژ: ' + safe(r.size || "تعیین نشده") + ' متر<br>' + safe(requestMoneyText(r)) +
-      '<br>' + safe(r.details || "") + '</div>' +
+      '<br>' + (window.propertyInfoText && window.propertyInfoText(r) ? "مشخصات ملک: " + safe(window.propertyInfoText(r)) + "<br>" : "") + "توضیحات: " + safe(r.details || "") + '</div>' +
       (r.photo_url ? '<img src="' + safe(r.photo_url) + '" alt="عکس ملک" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-top:8px">' : '') +
       '<div class="small" style="margin-top:8px;color:#18a66a;font-weight:bold">مشاهده جزئیات آگهی ←</div>' +
       (r.server_id ? '<button class="primary" onclick="event.stopPropagation();window.__amlakanOpenDirectChat(' + Number(r.server_id) + ',\'' + safe(r.user_phone) + '\')">' + chatText + '</button>' : '') +
@@ -217,7 +218,7 @@
         '<div class="meta" style="line-height:2.3">شهر: ' + safe(r.city || "مشخص نشده") +
         '<br>محله یا محدوده: ' + safe(r.area || "مشخص نشده") +
         '<br>متراژ: ' + safe(r.size || "مشخص نشده") + ' متر<br>' +
-        safe(requestMoneyText(r)) + '<br>توضیحات: ' + safe(r.details || "توضیحی ثبت نشده") + '</div>' +
+        safe(requestMoneyText(r)) + (window.propertyInfoText && window.propertyInfoText(r) ? '<br>مشخصات ملک: ' + safe(window.propertyInfoText(r)) : "") + '<br>توضیحات: ' + safe(r.details || "توضیحی ثبت نشده") + '</div>' +
         (r.photo_url ? '<img src="' + safe(r.photo_url) + '" alt="عکس ملک" style="width:100%;max-height:230px;object-fit:cover;border-radius:12px;margin-top:12px">' : '') +
         (r.server_id ? (own ? '<div class="notice">این آگهی متعلق به حساب شماست. پیام‌های دریافتی را از بخش «پیام‌ها» پیگیری کنید.</div>' :
           '<button class="primary" onclick="window.__amlakanOpenDirectChat(' + Number(r.server_id) + ',\'' + safe(owner) + '\')">چت مستقیم با صاحب آگهی</button>') :
@@ -265,6 +266,7 @@
         maxDeposit: r.maxDeposit || "",
         maxRent: r.maxRent || "",
         details: r.details || "",
+        propertyInfo: r.propertyInfo || null,
         photo_url: r.photo_url || ""
       };
       try {
