@@ -164,7 +164,7 @@
     try {
       var rows = await api("requests?select=*&deal=eq." + encodeURIComponent("رهن و اجاره") + "&order=created_at.desc");
       remoteRentals = (rows || []).map(decodeRow);
-      await migrateLegacyRentals();
+      // Legacy local rentals are intentionally not auto-published after the full reset.
       if (requests && requests.some(function (r) { return isRental(r) && r.server_id; })) {
         rows = await api("requests?select=*&deal=eq." + encodeURIComponent("رهن و اجاره") + "&order=created_at.desc");
         remoteRentals = (rows || []).map(decodeRow);
