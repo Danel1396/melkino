@@ -161,6 +161,7 @@
       hookCategory();
       loadRemote();
     }, 1300);
-    setInterval(loadRemote, 45000);
+    setInterval(loadRemote, 15000);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") loadRemote(); });
   });
 })();
