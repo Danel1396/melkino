@@ -24,7 +24,7 @@ async function loadBuyerOffers(){
  try{
   var reqs=await api("requests?select=id,deal,kind,city,user_phone,active_offer_id&deal=eq."+encodeURIComponent("خرید")+"&user_phone=eq."+encodeURIComponent(p)+"&order=created_at.desc");
   if(!reqs.length){box.innerHTML='<div class="empty">هنوز درخواست خریدی با این شماره ثبت نشده است.</div>';return;}
-  var ids=reqs.map(r=>Number(r.id)).filter(Number.isFinite),offers=ids.length?await api("offers?select=*&request_id=in.("+ids.join(",")+")&order=created_at.desc"):[];
+  var ids=reqs.map(r=>Number(r.id)).filter(Number.isFinite),offers=ids.length?await api("offers?select=*&request_id=in.("+ids.join(",")+")&status=neq.rejected&order=created_at.desc"):[];
   var reqMap={};reqs.forEach(r=>reqMap[String(r.id)]=r);
   if(!offers.length){box.innerHTML='<div class="empty">هنوز فروشنده‌ای برای درخواست خرید شما ملکی معرفی نکرده است.</div>';return;}
   box.innerHTML=offers.map(o=>{
