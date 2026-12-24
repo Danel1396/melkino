@@ -115,7 +115,7 @@ async function checkMessageNotifications(initial) {
     updateMessageBadge(unread.length);
     const notifiedMs = Date.parse(notifiedAt || "") || 0;
     const fresh = initial ? [] : incoming.filter(m => (Date.parse(m.created_at || "") || 0) > notifiedMs);
-    if (fresh.length && document.visibilityState === "visible" && "Notification" in window && Notification.permission === "granted") {
+    if (fresh.length && "Notification" in window && Notification.permission === "granted") {
       const latest = fresh[0];
       const options = { body: "یک پیام جدید دریافت کردید.", icon: "./icons/amlakan-logo.webp", tag: "amlakan-message-" + latest.request_id };
       if ("serviceWorker" in navigator) {
