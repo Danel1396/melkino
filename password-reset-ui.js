@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var endpoint = "https://kocglzkuqqqnypjgkbpm.supabase.co/functions/v1/amlakan-password-reset";
+  var endpoint = "https://kocglzkuqqqnypjgkbpm.supabase.co/functions/v1/super-amlakan-password-reset";
   var modalId = "amlakanPasswordResetModal";
 
   function el(tag, attrs, text) {
