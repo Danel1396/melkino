@@ -190,7 +190,6 @@
       '<br>' + (window.propertyInfoText && window.propertyInfoText(r) ? "مشخصات ملک: " + safe(window.propertyInfoText(r)) + "<br>" : "") + "توضیحات: " + safe(r.details || "") + '</div>' +
       (r.photo_url ? '<img src="' + safe(r.photo_url) + '" alt="عکس ملک" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-top:8px">' : '') +
       '<div class="small" style="margin-top:8px;color:#18a66a;font-weight:bold">مشاهده جزئیات آگهی ←</div>' +
-      (r.server_id ? '<button class="primary" onclick="event.stopPropagation();window.__amlakanOpenDirectChat(' + Number(r.server_id) + ',\'' + safe(r.user_phone) + '\')">' + chatText + '</button>' : '') +
       '</div>';
   }
 
