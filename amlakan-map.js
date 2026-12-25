@@ -11,7 +11,7 @@ function loadLeaflet(){
  return leafletPromise;
 }
 function status(id,msg){var e=document.getElementById(id);if(e)e.textContent=msg;}
-function number(v){var n=Number(v);return Number.isFinite(n)?n:null;}
+function number(v){if(v===null||v===undefined||v==="")return null;var n=Number(v);return Number.isFinite(n)?n:null;}
 function mapBase(el,center,zoom){
  return L.map(el,{zoomControl:true}).setView(center,zoom).addLayer(L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}));
 }
@@ -85,9 +85,9 @@ function togglePropertyPicker(){
  if(box&&deal)box.style.display=(deal.value==="فروش"||deal.value==="رهن و اجاره")?"block":"none";
 }
 var dealSelect=document.getElementById("deal");
-if(dealSelect)dealSelect.addEventListener("change",togglePropertyPicker);
+if(dealSelect)dealSelect.addEventListener("change",function(){togglePropertyPicker();setTimeout(function(){if(propertyMap)propertyMap.invalidateSize();},250);});
 var originalShow=window.showPage;
-if(typeof originalShow==="function")window.showPage=function(p){var r=originalShow.apply(this,arguments);if(p==="map")setTimeout(initMainMap,100);if(p==="form"){togglePropertyPicker();setTimeout(initPropertyPicker,150);}return r;};
+if(typeof originalShow==="function")window.showPage=function(p){var r=originalShow.apply(this,arguments);if(p==="map")setTimeout(initMainMap,100);if(p==="form"){togglePropertyPicker();setTimeout(function(){initPropertyPicker();if(propertyMap)propertyMap.invalidateSize();},180);}return r;};
 window.addEventListener("load",function(){togglePropertyPicker();});
 window.__amlakanRefreshMap=drawListings;
 })();
