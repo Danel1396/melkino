@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   var PREF = "amlakan_notifications_enabled";
-  function enabled() { return localStorage.getItem(PREF) !== "0"; }
+  function enabled() { var saved = localStorage.getItem(PREF); return saved === "1" || (saved === null && "Notification" in window && Notification.permission === "granted"); }
   function toastMessage(message) {
     if (typeof window.toast === "function") window.toast(message);
     else alert(message);
