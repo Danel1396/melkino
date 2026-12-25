@@ -183,7 +183,6 @@
   }
 
   function rentalCard(r) {
-    var chatText = r.server_id ? "چت مستقیم با صاحب آگهی" : "در حال اتصال آگهی به سرور";
     return '<div class="card" role="button" tabindex="0" style="cursor:pointer" onclick="openRequestDetail(' + Number(r.id) + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openRequestDetail(' + Number(r.id) + ')}">' +
       '<div class="card-head"><b>' + safe(r.kind) + ' · رهن و اجاره</b><span class="tag">آگهی آنلاین</span></div>' +
       '<div class="meta">📍 ' + safe(r.city) + '، ' + safe(r.area || "محدوده مشخص نشده") +
@@ -191,7 +190,6 @@
       '<br>' + (window.propertyInfoText && window.propertyInfoText(r) ? "مشخصات ملک: " + safe(window.propertyInfoText(r)) + "<br>" : "") + "توضیحات: " + safe(r.details || "") + '</div>' +
       (r.photo_url ? '<img src="' + safe(r.photo_url) + '" alt="عکس ملک" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-top:8px">' : '') +
       '<div class="small" style="margin-top:8px;color:#18a66a;font-weight:bold">مشاهده جزئیات آگهی ←</div>' +
-      (r.server_id ? '<button class="primary" onclick="event.stopPropagation();window.__amlakanOpenDirectChat(' + Number(r.server_id) + ',\'' + safe(r.user_phone) + '\')">' + chatText + '</button>' : '') +
       '</div>';
   }
 

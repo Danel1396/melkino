@@ -23,10 +23,6 @@
     var money = safe(requestMoneyText(r));
     var details = (window.propertyInfoText && window.propertyInfoText(r) ? "<b>مشخصات ملک:</b> " + safe(window.propertyInfoText(r)) + "<br>" : "") + (r.details ? "<b>توضیحات:</b> " + safe(r.details) : "");
     var tag = r.sample ? "نمونه" : (rental ? "آگهی آنلاین" : "آگهی فروش");
-    var chat = r.server_id && !seller
-      ? '<button class="primary mk-side-chat" onclick="event.stopPropagation();window.__amlakanOpenDirectChat(' +
-        Number(r.server_id) + ',\'' + safe(r.user_phone || "") + '\')">چت مستقیم با صاحب آگهی</button>'
-      : "";
     var offer = !rental && seller
       ? '<button class="primary mk-side-chat" onclick="event.stopPropagation();offerFor(' + id + ')">ارسال پیشنهاد</button>'
       : "";
@@ -43,7 +39,7 @@
         '<div class="mk-side-size">متراژ: ' + size + ' متر</div>' +
         '<div class="mk-side-money">' + money + '</div>' +
         (details ? '<div class="mk-side-details">' + details + '</div>' : '') +
-        status + chat + offer +
+        status + offer +
       '</div>' +
       '<div class="mk-side-photo">' + imageMarkup(r) + '</div>' +
       '</article>';
