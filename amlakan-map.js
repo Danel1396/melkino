@@ -29,7 +29,7 @@ function initPropertyPicker(){
   propertyMap.on("click",function(e){setPropertyPoint(e.latlng);});
   var clear=document.getElementById("amlakanClearPropertyPoint");
   clear.addEventListener("click",function(){document.getElementById("propertyLat").value="";document.getElementById("propertyLng").value="";if(propertyPin){propertyMap.removeLayer(propertyPin);propertyPin=null;}status("amlakanPropertyStatus","موقعیت پاک شد.");});
-  setTimeout(function(){propertyMap.invalidateSize();},250);
+  setTimeout(function(){propertyMap.invalidateSize();},350);
   var lat=number(document.getElementById("propertyLat").value),lng=number(document.getElementById("propertyLng").value);
   if(lat!==null&&lng!==null){propertyMap.setView([lat,lng],14);setPropertyPoint({lat:lat,lng:lng});}
  }).catch(function(){status("amlakanPropertyStatus","نقشه بارگذاری نشد؛ اتصال اینترنت را بررسی کن.");});
@@ -42,7 +42,7 @@ function distanceKm(a,b){
 function drawListings(){
  if(!mainMap)return;
  listingPins.forEach(function(p){mainMap.removeLayer(p);});listingPins=[];
- var radius=Number((document.getElementById("amlakanRadius")||{}).value)||20, rows=(window.requests||[]), visible=[];
+ var radius=Number((document.getElementById("amlakanRadius")||{}).value)||20, rows=(typeof requests!=="undefined"&&Array.isArray(requests)?requests:[]), visible=[];
  rows.forEach(function(r){
   var lat=number(r.propertyLat),lng=number(r.propertyLng);if(lat===null||lng===null)return;
   var d=userPoint?distanceKm(userPoint,[lat,lng]):null;if(userPoint&&d>radius)return;
@@ -63,6 +63,7 @@ function initMainMap(){
   document.getElementById("amlakanRadius").addEventListener("change",drawListings);
   setTimeout(function(){mainMap.invalidateSize();},250);
   locateUser();
+  window.setInterval(drawListings,15000);
  }).catch(function(){status("amlakanMapStatus","نقشه بارگذاری نشد؛ اتصال اینترنت را بررسی کن.");});
 }
 function locateUser(){
@@ -79,8 +80,14 @@ function locateUser(){
   status("amlakanMapStatus",msg);
  },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
 }
+function togglePropertyPicker(){
+ var box=document.getElementById("amlakanPropertyPicker"),deal=document.getElementById("deal");
+ if(box&&deal)box.style.display=(deal.value==="فروش"||deal.value==="رهن و اجاره")?"block":"none";
+}
+var dealSelect=document.getElementById("deal");
+if(dealSelect)dealSelect.addEventListener("change",togglePropertyPicker);
 var originalShow=window.showPage;
-if(typeof originalShow==="function")window.showPage=function(p){var r=originalShow.apply(this,arguments);if(p==="map")setTimeout(initMainMap,100);if(p==="form")setTimeout(initPropertyPicker,100);return r;};
-window.addEventListener("load",function(){setTimeout(function(){initPropertyPicker();},500);});
+if(typeof originalShow==="function")window.showPage=function(p){var r=originalShow.apply(this,arguments);if(p==="map")setTimeout(initMainMap,100);if(p==="form"){togglePropertyPicker();setTimeout(initPropertyPicker,150);}return r;};
+window.addEventListener("load",function(){togglePropertyPicker();});
 window.__amlakanRefreshMap=drawListings;
 })();
