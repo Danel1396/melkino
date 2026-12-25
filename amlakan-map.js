@@ -23,7 +23,7 @@
     return m;
   }
   function listings() {
-    return (Array.isArray(window.requests)?window.requests:[]).filter(function(r){
+    return ((typeof requests!=="undefined" && Array.isArray(requests))?requests:[]).filter(function(r){
       return r&&!r.sample&&r.mapLat!==""&&r.mapLng!==""&&Number.isFinite(Number(r.mapLat))&&Number.isFinite(Number(r.mapLng))&&Number(r.mapLat)>=-90&&Number(r.mapLat)<=90&&Number(r.mapLng)>=-180&&Number(r.mapLng)<=180;
     });
   }
