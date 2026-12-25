@@ -44,6 +44,7 @@ function drawListings(){
  listingPins.forEach(function(p){mainMap.removeLayer(p);});listingPins=[];
  var radius=Number((document.getElementById("amlakanRadius")||{}).value)||20, rows=(typeof requests!=="undefined"&&Array.isArray(requests)?requests:[]), visible=[];
  rows.forEach(function(r){
+  if(window.__amlakanIsArchived && window.__amlakanIsArchived(r))return;
   var lat=number(r.propertyLat),lng=number(r.propertyLng);if(lat===null||lng===null)return;
   var d=userPoint?distanceKm(userPoint,[lat,lng]):null;if(userPoint&&d>radius)return;
   var marker=L.marker([lat,lng]).addTo(mainMap);
