@@ -127,27 +127,23 @@ Deno.serve(async (req) => {
       return reply(400, { error: "invalid_reset_data" });
     }
 
-    const { data: reset, error: resetError } = await db.from("password_reset_codes")
-      .select("id,otp_hash,expires_at,attempts")
-      .eq("username", username).eq("phone", phone).is("consumed_at", null)
-      .order("created_at", { ascending: false }).limit(1).maybeSingle();
-    if (resetError || !reset) return reply(400, { error: "invalid_or_expired_code" });
-
-    const attempts = Number(reset.attempts ?? 0) + 1;
-    await db.from("password_reset_codes").update({ attempts }).eq("id", reset.id);
-    if (attempts > 5 || new Date(reset.expires_at).getTime() < Date.now()) {
-      return reply(400, { error: "invalid_or_expired_code" });
-    }
-
     const suppliedHash = await hmac(username + ":" + phone + ":" + otp, otpPepper);
-    if (suppliedHash !== reset.otp_hash) return reply(400, { error: "invalid_or_expired_code" });
-
     const passwordHash = await sha256(newPassword);
-    const { error: updateError } = await db.from("profiles")
-      .update({ password: passwordHash }).eq("username", username).eq("phone", phone);
-    if (updateError) return reply(503, { error: "temporarily_unavailable" });
 
-    await db.from("password_reset_codes").update({ consumed_at: new Date().toISOString() }).eq("id", reset.id);
+    // Validate the OTP, count the attempt, update the password, and consume
+    // the challenge inside one database transaction with a row lock.
+    const { data: completed, error: completeError } = await db.rpc(
+      "amlakan_complete_password_reset",
+      {
+        p_username: username,
+        p_phone: phone,
+        p_otp_hash: suppliedHash,
+        p_password_hash: passwordHash,
+      },
+    );
+    if (completeError) return reply(503, { error: "temporarily_unavailable" });
+    if (completed !== true) return reply(400, { error: "invalid_or_expired_code" });
+
     return reply(200, { ok: true, message: "رمز عبور با موفقیت تغییر کرد. اکنون وارد شوید." });
   }
 
