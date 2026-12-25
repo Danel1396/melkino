@@ -82,6 +82,20 @@
       return result;
     };
     window.__amlakanContactActionsHooked = true;
+    if (typeof window.showPage === "function" && !window.__amlakanContactShowPageHooked) {
+      var originalShowPage = window.showPage;
+      window.showPage = function (page) {
+        var result = originalShowPage.apply(this, arguments);
+        if (page === "propertyDetail") {
+          window.setTimeout(function () {
+            var detail = document.getElementById("propertyDetail");
+            if (detail && !detail.querySelector(".amlakan-contact-bar")) detail.appendChild(actionBar({}));
+          }, 60);
+        }
+        return result;
+      };
+      window.__amlakanContactShowPageHooked = true;
+    }
     return true;
   }
   window.addEventListener("load", function () {
