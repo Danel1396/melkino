@@ -183,7 +183,6 @@
   }
 
   function rentalCard(r) {
-    var chatText = r.server_id ? "چت مستقیم با صاحب آگهی" : "در حال اتصال آگهی به سرور";
     return '<div class="card" role="button" tabindex="0" style="cursor:pointer" onclick="openRequestDetail(' + Number(r.id) + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openRequestDetail(' + Number(r.id) + ')}">' +
       '<div class="card-head"><b>' + safe(r.kind) + ' · رهن و اجاره</b><span class="tag">آگهی آنلاین</span></div>' +
       '<div class="meta">📍 ' + safe(r.city) + '، ' + safe(r.area || "محدوده مشخص نشده") +
