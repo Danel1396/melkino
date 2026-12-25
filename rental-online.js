@@ -55,6 +55,8 @@
       maxRent: data.maxRent || "",
       details: data.details || (row.notes || ""),
       propertyInfo: data.propertyInfo || null,
+      propertyLat: Number(data.propertyLat) || null,
+      propertyLng: Number(data.propertyLng) || null,
       photo_url: data.photo_url || "",
       user_phone: row.user_phone || "",
       sample: false
@@ -267,6 +269,8 @@
         maxRent: r.maxRent || "",
         details: r.details || "",
         propertyInfo: r.propertyInfo || null,
+        propertyLat: Number(r.propertyLat) || null,
+        propertyLng: Number(r.propertyLng) || null,
         photo_url: r.photo_url || ""
       };
       try {
