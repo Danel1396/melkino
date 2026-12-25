@@ -51,23 +51,11 @@
   }
 
   function hookCard() {
-    if (window.__favCardHooked) return;
-    if (typeof window.card !== "function") return;
+    /* Favorite control is intentionally shown only inside listing details. */
     window.__favCardHooked = true;
-    var orig = window.card;
-    window.card = function (r, seller) {
-      var html = orig(r, seller);
-      if (r && r.id !== undefined) {
-        var fav = isFav(r.id);
-        var btn = '<button class="fav-btn" onclick="event.stopPropagation();window.__favToggle(\'' + r.id + '\')">' + (fav ? "❤️" : "🤍") + "</button>";
-        var idx = html.indexOf(">");
-        if (idx >= 0) html = html.slice(0, idx + 1) + btn + html.slice(idx + 1);
-      }
-      return html;
-    };
   }
 
-  function ensureOffersIntact() {
+    function ensureOffersIntact() {
     var sec = document.getElementById("offers");
     if (!sec) return;
     if (!document.getElementById("offerList")) {
