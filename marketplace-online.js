@@ -33,7 +33,7 @@
       area: d.area || "", size: d.size || "", budget: d.budget || "",
       price: d.price || "", rentalRole: d.rentalRole || "",
       maxDeposit: d.maxDeposit || "", maxRent: d.maxRent || "",
-      details: d.details || "", propertyInfo: d.propertyInfo || null, photo_url: d.photo_url || "",
+      details: d.details || "", propertyInfo: d.propertyInfo || null, mapLat: d.mapLat || "", mapLng: d.mapLng || "", photo_url: d.photo_url || "",
       user_phone: row.user_phone || ""
     };
   }
@@ -52,7 +52,7 @@
         area: r.area || "", size: r.size || "", budget: r.budget || "",
         price: r.price || "", rentalRole: r.rentalRole || "",
         maxDeposit: r.maxDeposit || "", maxRent: r.maxRent || "",
-        details: r.details || "", propertyInfo: r.propertyInfo || null, photo_url: r.photo_url || ""
+        details: r.details || "", propertyInfo: r.propertyInfo || null, mapLat: r.mapLat || "", mapLng: r.mapLng || "", photo_url: r.photo_url || ""
       };
       var made = await api("requests", "POST", {
         deal: r.deal, kind: r.kind || "ملک", city: r.city || "",
