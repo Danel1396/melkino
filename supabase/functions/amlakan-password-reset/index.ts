@@ -84,9 +84,11 @@ Deno.serve(async (req) => {
     const { data: profile, error: profileError } = await db.from("profiles")
       .select("username,phone").eq("username", username).eq("phone", phone).maybeSingle();
     if (profileError) return reply(503, { error: "temporarily_unavailable" });
-    if (!profile) return reply(200, { ok: true, message: "اگر اطلاعات با حساب مطابقت داشته باشد، کد ارسال می‌شود." });
 
-    const otp = randomOtp();
+    // Store a non-usable dummy challenge for unknown accounts too, so IP/phone limits
+    // apply equally and the endpoint does not disclose whether an account exists.
+    const accountMatches = !!profile;
+    const otp = accountMatches ? randomOtp() : "000000";
     const otpHash = await hmac(username + ":" + phone + ":" + otp, otpPepper);
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
     await db.from("password_reset_codes").update({ consumed_at: new Date().toISOString() })
@@ -95,8 +97,10 @@ Deno.serve(async (req) => {
     const { error: insertError } = await db.from("password_reset_codes").insert({
       username, phone, otp_hash: otpHash, expires_at: expiresAt,
       requester_ip_hash: ipHash,
+      attempts: accountMatches ? 0 : 5,
     });
     if (insertError) return reply(503, { error: "temporarily_unavailable" });
+    if (!accountMatches) return reply(200, { ok: true, message: "اگر اطلاعات با حساب مطابقت داشته باشد، کد ارسال می‌شود." });
 
     const smsBody = new URLSearchParams({ receptor: phone, message: "کد بازیابی رمز املاکان: " + otp + " - اعتبار: ۵ دقیقه" });
     try {
