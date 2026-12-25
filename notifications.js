@@ -48,6 +48,7 @@
     if(busy)return;busy=true;
     var p=phone();
     try {
+      if(localStorage.getItem("amlakan_notifications_enabled")==="0" || (localStorage.getItem("amlakan_notifications_enabled")===null && (!("Notification" in window) || Notification.permission!=="granted"))){updateBadge(0);return;}
       if(!/^09[0-9]{9}$/.test(p)){updateBadge(0);return;}
       var offers=await fetchIncoming();
       var read=readIds(p), readSet={};read.forEach(function(id){readSet[id]=true;});
@@ -98,6 +99,7 @@
   }
   window.__amlakanShowNotifications=showNotifications;
   window.__amlakanRefreshOfferNotifications=function(){refresh(false);};
+  window.__amlakanNotificationPreferenceChanged=function(){if(localStorage.getItem("amlakan_notifications_enabled")==="0")updateBadge(0);else refresh(true);};
   function hookPage(){
     if(initialized || typeof window.showPage!=="function")return;
     initialized=true;
