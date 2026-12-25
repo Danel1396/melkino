@@ -39,6 +39,7 @@
   }
 
   window.__favToggle = toggleById;
+  window.__favIsFav = isFav;
 
   function injectStyle() {
     if (document.getElementById("favStyle")) return;

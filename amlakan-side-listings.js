@@ -26,6 +26,7 @@
     var offer = !rental && seller
       ? '<button class="primary mk-side-chat" onclick="event.stopPropagation();offerFor(' + id + ')">ارسال پیشنهاد</button>'
       : "";
+    var favorite = '<button type="button" class="mk-side-fav" aria-label="افزودن به علاقه‌مندی‌ها" aria-pressed="' + (window.__favIsFav && window.__favIsFav(id) ? "true" : "false") + '" onclick="event.stopPropagation();window.__favToggle && window.__favToggle(\'' + id + '\')">' + (window.__favIsFav && window.__favIsFav(id) ? "❤️" : "♡") + '</button>';
     var status = rental && !r.server_id
       ? '<div class="small mk-side-status">در حال اتصال آگهی به سرور</div>'
       : '<div class="small mk-side-status">مشاهده جزئیات آگهی ←</div>';
@@ -41,11 +42,20 @@
         (details ? '<div class="mk-side-details">' + details + '</div>' : '') +
         status + offer +
       '</div>' +
-      '<div class="mk-side-photo">' + imageMarkup(r) + '</div>' +
+      '<div class="mk-side-photo">' + imageMarkup(r) + favorite + '</div>' +
       '</article>';
   }
 
+  function injectFavoriteStyle() {
+    if (document.getElementById("amlakanSideFavoriteStyle")) return;
+    var style = document.createElement("style");
+    style.id = "amlakanSideFavoriteStyle";
+    style.textContent = ".mk-side-photo{position:relative}.mk-side-fav{position:absolute;top:9px;left:9px;width:36px;height:36px;border:0;border-radius:50%;background:#fff;color:#b94b4b;font-size:23px;line-height:1;box-shadow:0 2px 8px #0002;z-index:3;cursor:pointer;display:grid;place-items:center}.mk-side-fav[aria-pressed=true]{color:#d92f54}";
+    document.head.appendChild(style);
+  }
+
   function install() {
+    injectFavoriteStyle();
     if (window.__amlakanSideListingLayoutInstalled || typeof window.card !== "function") return false;
     var originalCard = window.card;
     window.card = function (r, seller) {
