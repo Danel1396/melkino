@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
     } catch {
       await db.from("password_reset_codes").update({ consumed_at: new Date().toISOString() })
         .eq("username", username).eq("phone", phone).is("consumed_at", null);
-      return reply(503, { error: "sms_delivery_failed" });
+      return reply(200, { ok: true, message: "اگر اطلاعات با حساب مطابقت داشته باشد، کد ارسال می‌شود." });
     }
     return reply(200, { ok: true, message: "اگر اطلاعات با حساب مطابقت داشته باشد، کد ارسال می‌شود." });
   }
