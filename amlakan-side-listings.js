@@ -16,6 +16,7 @@
 
   function propertyCard(r, seller) {
     var id = Number(r.id);
+    var serverId = Number(r.server_id || (r._onlineMarket ? r.id : 0));
     var rental = String(r.deal || "").trim() === "رهن و اجاره";
     var title = safe(r.kind || "ملک") + (rental ? " · رهن و اجاره" : " · فروش");
     var location = [r.city, r.area].filter(Boolean).map(safe).join("، ") || "محدوده مشخص نشده";
@@ -30,7 +31,7 @@
       ? '<div class="small mk-side-status">در حال اتصال آگهی به سرور</div>'
       : '<div class="small mk-side-status">مشاهده جزئیات آگهی ←</div>';
 
-    return '<article class="card mk-side-listing" role="button" tabindex="0" ' +
+    return '<article class="card mk-side-listing" ' + (serverId > 0 ? 'data-server-id="' + serverId + '" ' : '') + 'role="button" tabindex="0" ' +
       'onclick="openRequestDetail(' + id + ')" ' +
       'onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openRequestDetail(' + id + ')}">' +
       '<div class="mk-side-info">' +
