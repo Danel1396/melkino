@@ -44,6 +44,7 @@
     return {
       id: -Number(row.id),
       server_id: Number(row.id),
+      created_at: row.created_at || null,
       _onlineRental: true,
       deal: "رهن و اجاره",
       kind: row.kind || "ملک",

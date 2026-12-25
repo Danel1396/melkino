@@ -10,7 +10,7 @@
   function getFilteredRequests() {
     if (typeof requests === "undefined" || !Array.isArray(requests)) return [];
     return requests.filter(function (r) {
-      return String(r.deal || "").trim() === currentFilter;
+      return String(r.deal || "").trim() === currentFilter && !(window.__amlakanIsArchived && window.__amlakanIsArchived(r));
     });
   }
 
