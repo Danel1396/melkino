@@ -23,10 +23,6 @@
     var money = safe(requestMoneyText(r));
     var details = (window.propertyInfoText && window.propertyInfoText(r) ? "<b>مشخصات ملک:</b> " + safe(window.propertyInfoText(r)) + "<br>" : "") + (r.details ? "<b>توضیحات:</b> " + safe(r.details) : "");
     var tag = r.sample ? "نمونه" : (rental ? "آگهی آنلاین" : "آگهی فروش");
-    var chat = r.server_id && !seller
-      ? '<button class="primary mk-side-chat" onclick="event.stopPropagation();window.__amlakanOpenDirectChat(' +
-        Number(r.server_id) + ',\'' + safe(r.user_phone || "") + '\')">چت مستقیم با صاحب آگهی</button>'
-      : "";
     var offer = !rental && seller
       ? '<button class="primary mk-side-chat" onclick="event.stopPropagation();offerFor(' + id + ')">ارسال پیشنهاد</button>'
       : "";
