@@ -5,7 +5,7 @@
 ## مراحل لازم پیش از فعال‌سازی
 
 1. فایل SQL این پوشه را در Supabase SQL Editor اجرا کنید:
-   `supabase/migrations/20261226_create_password_reset_codes.sql`
+   `supabase/migrations/20261225_create_password_reset_codes.sql`
 2. در Supabase، تابع Edge با نام `amlakan-password-reset` را از مسیر `supabase/functions/amlakan-password-reset/index.ts` منتشر کنید.
 3. این مقادیر را فقط در Supabase Edge Function Secrets تنظیم کنید:
    - `SUPABASE_URL`
