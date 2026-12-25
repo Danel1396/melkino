@@ -28,7 +28,7 @@
     try { d = JSON.parse(row.notes || "{}"); } catch (e) {}
     if (!d || !d.__amlakan_market_v1) d = {};
     return {
-      id: Number(row.id), server_id: Number(row.id), _onlineMarket: true, sample: false,
+      id: Number(row.id), server_id: Number(row.id), created_at: row.created_at || null, _onlineMarket: true, sample: false,
       deal: row.deal || "", kind: row.kind || "ملک", city: row.city || "",
       area: d.area || "", size: d.size || "", budget: d.budget || "",
       price: d.price || "", rentalRole: d.rentalRole || "",
@@ -141,7 +141,7 @@
           var list = document.getElementById("categoryList");
           if (list && !document.getElementById("categoryListings").classList.contains("hidden")) {
             var all = (typeof requests !== "undefined" ? requests : []).filter(function (r) {
-              return r.deal === (window.__amlakanCurrentCategory || "خرید");
+              return r.deal === (window.__amlakanCurrentCategory || "خرید") && !(window.__amlakanIsArchived && window.__amlakanIsArchived(r));
             });
             list.innerHTML = all.length ? all.map(function (r) {
               var me = "";
