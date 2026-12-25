@@ -43,7 +43,7 @@
         '<div class="mk-side-size">متراژ: ' + size + ' متر</div>' +
         '<div class="mk-side-money">' + money + '</div>' +
         (details ? '<div class="mk-side-details">' + details + '</div>' : '') +
-        status + chat + offer +
+        status + offer +
       '</div>' +
       '<div class="mk-side-photo">' + imageMarkup(r) + '</div>' +
       '</article>';
