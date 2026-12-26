@@ -53,29 +53,10 @@
     setTimeout(filterSellerList, 50);
   };
 
+  // دسته‌بندی از صفحه اصلی انتخاب می‌شود؛ منوی انتخاب تکراری در این صفحه نمایش داده نمی‌شود.
   function addTabs() {
-    if (document.getElementById("reqTabs")) return;
-    var categoryList = document.getElementById("categoryList");
-    if (!categoryList || !categoryList.parentNode) return;
-    var tabsDiv = document.createElement("div");
-    tabsDiv.id = "reqTabs";
-    tabsDiv.style.cssText = "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;direction:rtl";
-    tabsDiv.innerHTML = ['خرید','فروش','رهن و اجاره','مشارکت'].map(function (name) {
-      return '<button data-filter="' + name + '" class="req-tab">' + name + '</button>';
-    }).join("");
-
-    if (!document.getElementById("reqTabsStyle")) {
-      var style = document.createElement("style");
-      style.id = "reqTabsStyle";
-      style.textContent = ".req-tab{padding:11px 5px;border:0;border-radius:10px;background:#e5ecf1;color:#142b45;font-family:inherit;font-size:13px;font-weight:bold;cursor:pointer}"
-        + ".req-tab.active{background:#18a66a;color:#fff}";
-      document.head.appendChild(style);
-    }
-    categoryList.parentNode.insertBefore(tabsDiv, categoryList);
-    tabsDiv.querySelectorAll(".req-tab").forEach(function (btn) {
-      btn.onclick = function () { activateTab(btn.getAttribute("data-filter")); };
-    });
-    activateTab(currentFilter);
+    var tabs = document.getElementById("reqTabs");
+    if (tabs) tabs.remove();
   }
 
   function hookRender() {
