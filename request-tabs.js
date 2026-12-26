@@ -55,8 +55,25 @@
 
   // دسته‌بندی از صفحه اصلی انتخاب می‌شود؛ منوی انتخاب تکراری در این صفحه نمایش داده نمی‌شود.
   function addTabs() {
-    var tabs = document.getElementById("reqTabs");
-    if (tabs) tabs.remove();
+    var section = document.getElementById("categoryListings");
+    if (!section) return;
+
+    ["#reqTabs", ".req-tabs", ".request-tabs", ".category-tabs"].forEach(function (selector) {
+      section.querySelectorAll(selector).forEach(function (node) { node.remove(); });
+    });
+
+    section.querySelectorAll(".req-tab, button[data-filter]").forEach(function (button) {
+      button.remove();
+    });
+
+    // پاک‌سازی دکمه‌های قدیمی دسته‌بندی حتی اگر کلاس یا شناسه قبلی را نداشته باشند.
+    var categoryNames = ["خرید", "فروش", "رهن و اجاره", "مشارکت"];
+    var oldButtons = Array.prototype.filter.call(section.querySelectorAll("button"), function (button) {
+      return categoryNames.indexOf(String(button.textContent || "").trim()) !== -1;
+    });
+    if (oldButtons.length >= 3) {
+      oldButtons.forEach(function (button) { button.remove(); });
+    }
   }
 
   function hookRender() {
@@ -74,10 +91,12 @@
     var seller = document.getElementById("categoryListings");
     if (!seller) return;
     var visible = !seller.classList.contains("hidden");
-    if (visible && !wasVisible) {
+    if (visible) {
       addTabs();
-      hookRender();
-      setTimeout(filterSellerList, 80);
+      if (!wasVisible) {
+        hookRender();
+        setTimeout(filterSellerList, 80);
+      }
     }
     wasVisible = visible;
   }
